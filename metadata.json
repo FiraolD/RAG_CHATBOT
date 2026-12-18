@@ -1,0 +1,8 @@
+{
+  "name": "smart Insurance Chatbot",
+  "description": "Your intelligent insurance assistant from smart Insurance with RAG Q&A and instant quote calculation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
