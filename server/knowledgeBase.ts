@@ -27,6 +27,32 @@ const STOP_WORDS = new Set([
   'with', 'can', 'will', 'be', 'it', 'this', 'that',
 ]);
 
+const MULTILINGUAL_EXPANSIONS: Array<[RegExp, string]> = [
+  [/መኪና|ተሽከርካሪ|konkolaataa/i, 'motor vehicle car comprehensive accident'],
+  [/ይገባኛል|ጥያቄ|himannaa/i, 'claim claims report file accident'],
+  [/ፖሊሲ|ውል|poolisii/i, 'policy coverage status renewal active'],
+  [/ሁኔታ|haala/i, 'status check active verification'],
+  [/አረቦን|ዋጋ|ክፍያ|kaffaltii|gatii/i, 'premium price cost calculate payment'],
+  [/ጤና|ህክምና|fayyaa|yaala/i, 'health medical pre existing hospital'],
+  [/ህይወት|ሕይወት|jireenya/i, 'life term family protection'],
+  [/ንብረት|ቤት|qabeenya|mana/i, 'property home fire commercial asset'],
+  [/ጉዞ|imala/i, 'travel trip baggage'],
+  [/ቅርንጫፍ|አድራሻ|ስልክ|damee|teessoo|bilbila/i, 'branch location address contact phone support'],
+  [/ሰነድ|ማስረጃ|sanada|ragaa/i, 'documents required police report libre license'],
+  [/ጊዜ|መቼ|yeroo/i, 'settlement time duration hours process'],
+  [/ኢንሹራንስ|መድን|inshuraansii/i, 'insurance awash coverage'],
+];
+
+function expandMultilingualQuery(query: string): string {
+  const extras: string[] = [];
+  for (const [pattern, keywords] of MULTILINGUAL_EXPANSIONS) {
+    if (pattern.test(query)) {
+      extras.push(keywords);
+    }
+  }
+  return extras.length > 0 ? `${query} ${extras.join(' ')}` : query;
+}
+
 function tokenize(text: string): string[] {
   return text
     .toLowerCase()
@@ -165,7 +191,8 @@ class KnowledgeBase {
       return { context: '', sources: [] };
     }
 
-    const queryTokens = tokenize(query);
+    const expandedQuery = expandMultilingualQuery(query);
+    const queryTokens = tokenize(expandedQuery);
     if (!queryTokens.length) {
       return { context: '', sources: [] };
     }

@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { chatAPI } from '../../services/api';
+import { getTranslations } from '../../i18n/translations';
 
 const PRODUCTS = [
   { id: 'motor', name: 'Motor', icon: Car, color: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -28,7 +29,8 @@ const PRODUCTS = [
  *   2. Questions asked one at a time (chat-like)
  *   3. Quote summary card
  */
-const QuotePage = ({ onBack }) => {
+const QuotePage = ({ onBack, language = 'en' }) => {
+  const t = getTranslations(language);
   const [step, setStep] = useState('select'); // select | questions | loading | quote | error
   const [flow, setFlow] = useState(null);
   const [questionIndex, setQuestionIndex] = useState(0);
@@ -139,16 +141,16 @@ const QuotePage = ({ onBack }) => {
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-awash-600 to-awash-900">
             <ShieldCheck className="h-4 w-4 text-white" aria-hidden="true" />
           </div>
-          <h2 className="text-sm font-semibold text-slate-900">Get a Quick Quote</h2>
+          <h2 className="text-sm font-semibold text-slate-900">{t.quote.header}</h2>
         </div>
         <button
           type="button"
           onClick={onBack}
-          aria-label="Back to chat"
+          aria-label={t.quote.backToChat}
           className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          <span className="hidden sm:inline">Back to chat</span>
+          <span className="hidden sm:inline">{t.quote.backToChat}</span>
         </button>
       </div>
 
@@ -158,10 +160,10 @@ const QuotePage = ({ onBack }) => {
           <div className="mx-auto flex max-w-2xl flex-col items-center gap-6 py-8 animate-fade-in">
             <Sparkles className="h-12 w-12 text-awash-500" aria-hidden="true" />
             <h3 className="text-xl font-semibold text-slate-900 sm:text-2xl">
-              What would you like to insure?
+              {t.quote.title}
             </h3>
             <p className="max-w-md text-center text-sm leading-relaxed text-slate-500">
-              Choose a product below to get a quick indicative quote. We'll ask you a few simple questions and calculate your premium.
+              {t.quote.subtitle}
             </p>
             <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
               {PRODUCTS.map((product) => {
@@ -175,7 +177,7 @@ const QuotePage = ({ onBack }) => {
                   >
                     <Icon className="h-10 w-10" aria-hidden="true" />
                     <span className="text-base">{product.name}</span>
-                    <span className="text-xs opacity-70">Insurance</span>
+                    <span className="text-xs opacity-70">{t.quote.insuranceLabel}</span>
                   </button>
                 );
               })}
@@ -221,6 +223,7 @@ const QuotePage = ({ onBack }) => {
             {step === 'questions' && (
               <QuestionInput
                 question={flow.questions[questionIndex]}
+                placeholder={t.quote.typeAnswer}
                 onAnswer={(answer) =>
                   answerQuestion(flow.questions[questionIndex].id, answer)
                 }
@@ -229,7 +232,7 @@ const QuotePage = ({ onBack }) => {
 
             {step === 'quote' && quote && (
               <div ref={quoteRef}>
-                <QuoteSummary quote={quote} onBack={onBack} />
+                <QuoteSummary quote={quote} onBack={onBack} t={t} />
               </div>
             )}
 
@@ -253,7 +256,7 @@ const QuotePage = ({ onBack }) => {
               className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Back
+              {t.quote.back}
             </button>
             <p className="text-xs text-slate-400">
               {step === 'questions' && flow
@@ -268,7 +271,7 @@ const QuotePage = ({ onBack }) => {
 };
 
 /** Renders chip-based or text input for a question. */
-const QuestionInput = ({ question, onAnswer }) => {
+const QuestionInput = ({ question, onAnswer, placeholder = 'Type your answer...' }) => {
   const [textValue, setTextValue] = useState('');
 
   if (question.type === 'choice' && question.options?.length) {
@@ -304,7 +307,7 @@ const QuestionInput = ({ question, onAnswer }) => {
         type="text"
         value={textValue}
         onChange={(e) => setTextValue(e.target.value)}
-        placeholder="Type your answer..."
+        placeholder={placeholder}
         className="flex-1 rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-awash-400 focus:outline-none focus:ring-2 focus:ring-awash-100"
       />
       <button
@@ -319,14 +322,14 @@ const QuestionInput = ({ question, onAnswer }) => {
 };
 
 /** Displays the final quote summary. */
-const QuoteSummary = ({ quote, onBack }) => {
+const QuoteSummary = ({ quote, onBack, t }) => {
   const isTravel = quote.product_name === 'Travel Insurance';
 
   return (
     <div className="mt-3 rounded-2xl border border-awash-200 bg-gradient-to-br from-awash-50 to-white p-5 animate-message-in shadow-card">
       <div className="mb-3 flex items-center gap-2">
         <Sparkles className="h-2 w-2 text-awash-600" aria-hidden="true" />
-        <h3 className="text-base font-semibold text-slate-900">Your Quote</h3>
+        <h3 className="text-base font-semibold text-slate-900">{t.quote.yourQuote}</h3>
       </div>
 
       <div className="mb-4 space-y-1.5 text-sm text-slate-600">
@@ -343,7 +346,7 @@ const QuoteSummary = ({ quote, onBack }) => {
       <div className="border-t border-awash-100 pt-4">
         {isTravel ? (
           <div className="text-center">
-            <p className="text-xs text-slate-500">Total Premium</p>
+            <p className="text-xs text-slate-500">{t.quote.totalPremium}</p>
             <p className="text-3xl font-bold text-awash-700">
               ETB {quote.premium_annual.toLocaleString()}
             </p>
@@ -351,13 +354,13 @@ const QuoteSummary = ({ quote, onBack }) => {
         ) : (
           <div className="grid grid-cols-2 gap-4 text-center">
             <div className="rounded-xl bg-white p-3 shadow-soft">
-              <p className="text-xs text-slate-500">Monthly</p>
+              <p className="text-xs text-slate-500">{t.quote.monthly}</p>
               <p className="text-2xl font-bold text-awash-700">
                 ETB {quote.premium_monthly.toLocaleString()}
               </p>
             </div>
             <div className="rounded-xl bg-white p-3 shadow-soft">
-              <p className="text-xs text-slate-500">Annual</p>
+              <p className="text-xs text-slate-500">{t.quote.annual}</p>
               <p className="text-2xl font-bold text-awash-700">
                 ETB {quote.premium_annual.toLocaleString()}
               </p>
@@ -367,7 +370,7 @@ const QuoteSummary = ({ quote, onBack }) => {
       </div>
 
       <p className="mt-4 text-center text-xs text-slate-400">
-        This is an indicative quote. Final premium may vary based on underwriting assessment.
+        {t.quote.disclaimer}
       </p>
 
       <div className="mt-4 flex flex-col gap-2 sm:flex-row">
@@ -375,14 +378,14 @@ const QuoteSummary = ({ quote, onBack }) => {
           href="/contact-us"
           className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-awash-700 px-4 py-3 text-sm font-medium text-white transition hover:bg-awash-800 active:scale-[0.97]"
         >
-          Contact us to proceed
+          {t.quote.contactProceed}
         </a>
         <button
           type="button"
           onClick={onBack}
           className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-600 transition hover:bg-slate-50 active:scale-[0.97]"
         >
-          Get another quote
+          {t.quote.anotherQuote}
         </button>
       </div>
     </div>

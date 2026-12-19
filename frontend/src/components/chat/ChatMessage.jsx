@@ -10,33 +10,36 @@ import {
   ThumbsDown,
   ChevronDown,
   FileText,
+  RotateCcw,
+  CornerUpLeft,
 } from 'lucide-react';
+import { getTranslations } from '../../i18n/translations';
 
 /** Collapsible list of retrieval citations under a bot answer. */
-const SourcesSection = ({ sources }) => {
+const SourcesSection = ({ sources, t }) => {
   const [open, setOpen] = useState(false);
   if (!sources?.length) return null;
 
   return (
-    <div className="mt-3 border-t border-slate-100 pt-2">
+    <div className="mt-3 border-t border-slate-100 pt-2.5">
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
-        className="flex items-center gap-1.5 text-xs font-medium text-awash-700 transition hover:text-awash-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 rounded"
+        className="flex items-center gap-1.5 rounded text-xs font-medium text-awash-700 transition hover:text-awash-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
       >
         <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-        {sources.length} {sources.length === 1 ? 'source' : 'sources'}
+        <span>
+          {sources.length}{' '}
+          {sources.length === 1 ? t.message.verifiedSource : t.message.verifiedSources}
+        </span>
         <ChevronDown
-          className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`h-3.5 w-3.5 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
           aria-hidden="true"
         />
       </button>
-      {/* Always mounted so the expand/collapse transition runs both ways.
-          max-height is animated instead of grid-template-rows for cross-
-          browser reliability. */}
       <div
-        className={`overflow-hidden transition-all duration-300 ease-out ${
+        className={`overflow-hidden transition-all duration-200 ease-out ${
           open ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
         }`}
       >
@@ -44,15 +47,20 @@ const SourcesSection = ({ sources }) => {
           {sources.map((source, index) => (
             <li
               key={index}
-              className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600"
+              className="rounded-lg border border-slate-200/70 bg-slate-50/70 px-3 py-2 text-xs text-slate-600"
             >
               <p className="line-clamp-3 leading-relaxed">{source.text}</p>
-              <p className="mt-1 flex items-center gap-2 text-[10px] text-slate-400">
-                <span className="font-medium text-slate-500">{source.source}</span>
+              <p className="mt-1 flex items-center gap-2 font-mono text-[11px] tabular-nums text-slate-400">
+                <span className="font-sans font-medium text-slate-600">{source.source}</span>
                 {typeof source.score === 'number' &&
                   source.score >= 0 &&
                   source.score <= 1 && (
-                    <span>relevance {Math.round(source.score * 100)}%</span>
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        {Math.round(source.score * 100)}% {t.message.match}
+                      </span>
+                    </>
                   )}
               </p>
             </li>
@@ -64,29 +72,33 @@ const SourcesSection = ({ sources }) => {
 };
 
 /** Thumbs up/down feedback, sent once per message. */
-const FeedbackButtons = ({ message, onFeedback }) => {
+const FeedbackButtons = ({ message, onFeedback, t }) => {
   if (message.streaming) return null;
   const voted = message.feedback != null;
 
   return (
     <div className="flex items-center gap-0.5">
       {voted ? (
-        <span className="px-1 text-xs text-slate-400">Thanks for your feedback</span>
+        <span className="px-1.5 text-[11px] text-slate-400">
+          {t.message.feedbackRecorded}
+        </span>
       ) : (
         <>
           <button
             type="button"
-            aria-label="Good answer"
+            aria-label={t.message.helpful}
+            title={t.message.helpful}
             onClick={() => onFeedback(message.id, 5)}
-            className="rounded p-1 text-slate-400 transition hover:bg-slate-100 hover:text-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
+            className="rounded-md p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
           >
             <ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
           <button
             type="button"
-            aria-label="Poor answer"
+            aria-label={t.message.unhelpful}
+            title={t.message.unhelpful}
             onClick={() => onFeedback(message.id, 1)}
-            className="rounded p-1 text-slate-400 transition hover:bg-slate-100 hover:text-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
+            className="rounded-md p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
           >
             <ThumbsDown className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -96,9 +108,18 @@ const FeedbackButtons = ({ message, onFeedback }) => {
   );
 };
 
-const ChatMessage = ({ message, onFeedback }) => {
+const ChatMessage = ({
+  message,
+  onFeedback,
+  onReusePrompt,
+  onRegenerate,
+  isLatestBot,
+  isStreaming,
+  language = 'en',
+}) => {
   const isBot = message.role === 'bot';
   const [copied, setCopied] = useState(false);
+  const t = getTranslations(language);
 
   const copyToClipboard = async () => {
     try {
@@ -110,24 +131,42 @@ const ChatMessage = ({ message, onFeedback }) => {
     }
   };
 
-  const time = message.timestamp.toLocaleTimeString([], {
+  const timestamp = message.timestamp instanceof Date
+    ? message.timestamp
+    : new Date(message.timestamp || Date.now());
+  const time = timestamp.toLocaleTimeString([], {
     hour: '2-digit',
     minute: '2-digit',
   });
 
   if (!isBot) {
     return (
-      <div className="flex animate-message-in justify-end gap-3">
-        <div className="max-w-[85%] sm:max-w-[75%]">
-          <div className="rounded-2xl rounded-tr-sm bg-awash-700 px-4 py-2.5 text-white shadow-soft">
-            <p className="whitespace-pre-line text-[0.925rem] leading-relaxed">
-              {message.content}
-            </p>
+      <div className="group flex animate-message-in justify-end gap-3">
+        <div className="flex max-w-[85%] flex-col items-end sm:max-w-[75%]">
+          <div className="flex items-start gap-1.5">
+            {onReusePrompt && (
+              <button
+                type="button"
+                onClick={() => onReusePrompt(message.content)}
+                aria-label="Edit or reuse prompt"
+                title="Edit or reuse prompt"
+                className="mt-1.5 rounded-md p-1.5 text-slate-400 opacity-0 transition hover:bg-slate-200/70 hover:text-slate-700 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
+              >
+                <CornerUpLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
+            <div className="rounded-2xl rounded-tr-sm bg-awash-800 px-4 py-2.5 text-white shadow-soft">
+              <p className="whitespace-pre-line text-[0.925rem] leading-relaxed">
+                {message.content}
+              </p>
+            </div>
           </div>
-          <p className="mt-1 pr-1 text-right text-[10px] text-slate-400">{time}</p>
+          <p className="mt-1 pr-1 font-mono text-[10px] tabular-nums text-slate-400">
+            {t.message.you} · {time}
+          </p>
         </div>
-        <div className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-slate-200">
-          <User className="h-4 w-4 text-slate-500" aria-hidden="true" />
+        <div className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600">
+          <User className="h-4 w-4" aria-hidden="true" />
         </div>
       </div>
     );
@@ -135,11 +174,24 @@ const ChatMessage = ({ message, onFeedback }) => {
 
   return (
     <div className="flex animate-message-in gap-3">
-      <div className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-awash-600 to-awash-900 shadow-soft">
+      <div className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-awash-900 shadow-soft">
         <Shield className="h-4 w-4 text-white" aria-hidden="true" />
       </div>
-      <div className="max-w-[85%] sm:max-w-[75%] min-w-0 flex-1">
-        <div className="rounded-2xl rounded-tl-sm border border-slate-200 bg-white px-4 py-3 shadow-soft">
+      <div className="min-w-0 max-w-[88%] flex-1 sm:max-w-[82%]">
+        <div className="rounded-2xl rounded-tl-sm border border-slate-200 bg-white px-4 py-3.5 shadow-soft">
+          <div className="mb-2 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+            <div className="flex items-center gap-1.5">
+              <span className="font-semibold text-slate-700">awashAI</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono tabular-nums">{time}</span>
+            </div>
+            {message.streaming && (
+              <span className="font-mono text-[10px] text-awash-700">
+                {t.message.generating}
+              </span>
+            )}
+          </div>
+
           {message.content ? (
             <div className={`prose-chat ${message.streaming ? 'stream-caret' : ''}`}>
               <ReactMarkdown remarkPlugins={[remarkGfm]}>
@@ -149,33 +201,52 @@ const ChatMessage = ({ message, onFeedback }) => {
           ) : null}
 
           {message.partial && (
-            <p className="mt-2 text-xs italic text-amber-600">
-              The reply was cut short — please try again.
+            <p className="mt-2 text-xs font-medium text-amber-700">
+              {t.message.interrupted}
             </p>
           )}
 
-          <SourcesSection sources={message.sources} />
+          <SourcesSection sources={message.sources} t={t} />
 
-          <div className="mt-2 flex items-center justify-between gap-2">
-            <span className="text-[10px] text-slate-400">{time}</span>
-            <div className="flex items-center gap-1">
-              {!message.streaming && message.content && (
+          {!message.streaming && message.content && (
+            <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
+              <div className="flex items-center gap-1">
                 <button
                   type="button"
                   onClick={copyToClipboard}
-                  aria-label="Copy answer to clipboard"
-                  className="flex items-center gap-1 rounded p-1 text-xs text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
+                  aria-label={t.message.copy}
+                  className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
                 >
                   {copied ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                      <span className="text-emerald-700">{t.message.copied}</span>
+                    </>
                   ) : (
-                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                    <>
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{t.message.copy}</span>
+                    </>
                   )}
                 </button>
-              )}
-              <FeedbackButtons message={message} onFeedback={onFeedback} />
+
+                {isLatestBot && onRegenerate && (
+                  <button
+                    type="button"
+                    disabled={isStreaming}
+                    onClick={onRegenerate}
+                    aria-label={t.message.regenerate}
+                    className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{t.message.regenerate}</span>
+                  </button>
+                )}
+              </div>
+
+              <FeedbackButtons message={message} onFeedback={onFeedback} t={t} />
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>

@@ -12,7 +12,7 @@ export class ApiError extends Error {
     this.status = status;
     this.code = code;
     this.detail = detail;
-    this.retryAfter = retryAfter; // seconds, only for 429
+    this.retryAfter = retryAfter;
   }
 
   get isRateLimited() {
@@ -46,6 +46,19 @@ api.interceptors.response.use(
   }
 );
 
+async function parseJsonResponse(response) {
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new ApiError({
+      status: response.status,
+      code: body?.error_code || 'API_ERROR',
+      detail: typeof body?.detail === 'string' ? body.detail : `Request failed (${response.status})`,
+      retryAfter: Number(response.headers.get('Retry-After')) || null,
+    });
+  }
+  return body;
+}
+
 /**
  * Parse a single SSE `data: {...}` line into a typed event object.
  * Returns null for keep-alives or malformed lines.
@@ -62,22 +75,19 @@ function parseSseLine(line) {
 
 export const chatAPI = {
   /** Non-streaming chat (fallback path). */
-  send: async (message, sessionId = null) => {
+  send: async (message, sessionId = null, language = 'en') => {
     const response = await api.post('/chat', {
       message,
+      language,
       ...(sessionId ? { session_id: sessionId } : {}),
     });
-    return response.data; // {answer, session_id, sources}
+    return response.data;
   },
 
   /**
-   * Streaming chat over SSE using fetch + ReadableStream (POST with headers,
-   * which EventSource cannot do). Handlers:
-   *   onStart(sessionId), onSources(sources), onToken(text),
-   *   onEnd(), onError(ApiError | {message}), onAbort()
-   * Pass options.signal (AbortSignal) to support "stop generating".
+   * Streaming chat over SSE using fetch + ReadableStream.
    */
-  stream: async (message, sessionId, handlers = {}, { signal } = {}) => {
+  stream: async (message, sessionId, handlers = {}, { signal, language = 'en' } = {}) => {
     const { onStart, onSources, onToken, onEnd, onError, onAbort } = handlers;
 
     let response;
@@ -90,6 +100,7 @@ export const chatAPI = {
         },
         body: JSON.stringify({
           message,
+          language,
           ...(sessionId ? { session_id: sessionId } : {}),
         }),
         signal,
@@ -104,7 +115,6 @@ export const chatAPI = {
     }
 
     if (!response.ok || !response.body) {
-      // Drain a JSON error body when the backend rejects before streaming
       let detail = `Request failed with status ${response.status}`;
       let code = response.status === 429 ? 'RATE_LIMIT_ERROR' : 'STREAM_ERROR';
       try {
@@ -138,7 +148,7 @@ export const chatAPI = {
 
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split('\n');
-        buffer = lines.pop() ?? ''; // keep the trailing partial line
+        buffer = lines.pop() ?? '';
 
         for (const line of lines) {
           const event = parseSseLine(line);
@@ -175,7 +185,6 @@ export const chatAPI = {
       }
       if (!ended && !errored) onEnd?.();
     } catch (error) {
-      // User pressed "stop generating" mid-stream
       if (error?.name === 'AbortError') {
         onAbort?.();
         return;
@@ -184,10 +193,48 @@ export const chatAPI = {
     }
   },
 
-  /** Stored conversation history for a session. */
-  history: async (sessionId) => {
-    const response = await api.get(`/conversations/${sessionId}/history`);
-    return response.data; // {session_id, messages}
+  /** Conversation history & management. */
+  conversations: {
+    list: async () => {
+      const response = await api.get('/conversations');
+      return response.data;
+    },
+    history: async (sessionId) => {
+      const response = await api.get(`/conversations/${sessionId}/history`);
+      return response.data;
+    },
+    delete: async (sessionId) => {
+      const response = await api.delete(`/conversations/${sessionId}`);
+      return response.data;
+    },
+  },
+
+  /** Document & File Analysis endpoints. */
+  documents: {
+    list: async () => {
+      const response = await api.get('/documents');
+      return response.data;
+    },
+    analyze: async (file, prompt = '', language = 'en') => {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('language', language);
+      if (prompt?.trim()) {
+        formData.append('prompt', prompt.trim());
+      }
+      const res = await fetch(`${config.api.baseUrl}/documents/analyze`, {
+        method: 'POST',
+        headers: {
+          'X-API-Key': config.api.key,
+        },
+        body: formData,
+      });
+      return parseJsonResponse(res);
+    },
+    ask: async (docId, question, language = 'en') => {
+      const response = await api.post('/documents/ask', { docId, question, language });
+      return response.data;
+    },
   },
 
   /** Persist user feedback (rating 1-5). */
@@ -198,12 +245,6 @@ export const chatAPI = {
       ...(comment ? { comment } : {}),
     });
     return response.data;
-  },
-
-  /** Deep readiness probe used by the header status indicator. */
-  readiness: async () => {
-    const response = await api.get('/health/ready');
-    return response.data; // {status, components, system}
   },
 
   /** Product catalog for suggestions. */

@@ -16,6 +16,6 @@
     "resolveJsonModule": true,
     "isolatedModules": true
   },
-  "include": ["server.ts", "server/**/*", "vite.config.ts", "frontend/src/**/*"],
+  "include": ["server.ts", "server/**/*", "src/**/*", "vite.config.ts", "frontend/src/**/*"],
   "exclude": ["node_modules", "dist"]
 }

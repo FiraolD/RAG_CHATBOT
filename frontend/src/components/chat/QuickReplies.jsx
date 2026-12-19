@@ -1,55 +1,61 @@
 import React from 'react';
 import {
-  ShieldCheck,
   FileText,
-  ClipboardList,
-  Calculator,
+  ShieldCheck,
+  Car,
   HeartPulse,
+  Calculator,
+  ClipboardList,
+  ArrowRight,
 } from 'lucide-react';
+import { getTranslations } from '../../i18n/translations';
 
-const suggestions = [
-  {
-    text: 'What types of insurance do you offer?',
-    icon: ShieldCheck,
-  },
-  {
-    text: 'How do I file a claim?',
-    icon: FileText,
-  },
-  {
-    text: 'What documents do I need for a motor insurance claim?',
-    icon: ClipboardList,
-  },
-  {
-    text: 'How is my premium calculated?',
-    icon: Calculator,
-  },
-  {
-    text: 'Does health insurance cover pre-existing conditions?',
-    icon: HeartPulse,
-  },
-];
+const CARD_ICONS = {
+  claim: FileText,
+  status: ShieldCheck,
+  docs: ClipboardList,
+  motor: Car,
+  premium: Calculator,
+  health: HeartPulse,
+};
 
-/** Suggestion chips shown in the welcome state to guide first-time users. */
-const QuickReplies = ({ onSelect }) => (
-  <div className="flex max-w-xl flex-wrap justify-center gap-2">
-    {suggestions.map(({ text, icon: Icon }, index) => (
-      <span
-        key={text}
-        style={{ animationDelay: `${0.1 + index * 0.06}s` }}
-        className="animate-chip-in opacity-0"
-      >
-        <button
-          type="button"
-          onClick={() => onSelect(text)}
-          className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-600 shadow-soft transition hover:-translate-y-0.5 hover:border-awash-300 hover:text-awash-700 hover:shadow-card active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 sm:text-sm"
-        >
-          <Icon className="h-4 w-4 flex-shrink-0 text-awash-500" aria-hidden="true" />
-          {text}
-        </button>
-      </span>
-    ))}
-  </div>
-);
+/** Structured 2-column inquiry cards shown in the empty chat workspace. */
+const QuickReplies = ({ onSelect, language = 'en' }) => {
+  const t = getTranslations(language);
+
+  return (
+    <div className="grid w-full max-w-2xl grid-cols-1 gap-2.5 text-left sm:grid-cols-2">
+      {t.quickReplies.map(({ id, title, description, prompt }) => {
+        const Icon = CARD_ICONS[id] || FileText;
+        return (
+          <button
+            key={id}
+            type="button"
+            onClick={() => onSelect(prompt)}
+            className="group flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-soft transition hover:border-awash-300 hover:bg-awash-50/40 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
+          >
+            <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-awash-50 text-awash-700 transition group-hover:bg-awash-100">
+              <Icon className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate text-sm font-semibold text-slate-800 group-hover:text-awash-900">
+                  {title}
+                </span>
+                <ArrowRight
+                  className="h-3.5 w-3.5 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-awash-700"
+                  aria-hidden="true"
+                />
+              </div>
+              <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-slate-500">
+                {description}
+              </p>
+            </div>
+          </button>
+        );
+      })}
+    </div>
+  );
+};
 
 export default QuickReplies;

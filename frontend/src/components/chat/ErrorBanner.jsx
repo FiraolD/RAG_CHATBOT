@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, Clock, WifiOff, X } from 'lucide-react';
 import config from '../../config';
+import { getTranslations } from '../../i18n/translations';
 
 /**
  * Dismissible inline banner above the composer. Variants:
  * rate-limit (with live retry countdown), unavailable, unauthorized, network.
  */
-const ErrorBanner = ({ error, rateLimitUntil, onDismiss }) => {
+const ErrorBanner = ({ error, rateLimitUntil, onDismiss, language = 'en' }) => {
   const [now, setNow] = useState(Date.now());
+  const t = getTranslations(language);
 
   useEffect(() => {
     if (error?.type !== 'rate-limit') return undefined;
@@ -25,31 +27,31 @@ const ErrorBanner = ({ error, rateLimitUntil, onDismiss }) => {
     'rate-limit': {
       icon: Clock,
       classes: 'border-amber-200 bg-amber-50 text-amber-800',
-      title: 'You are sending messages too quickly',
+      title: t.errors.rateLimitTitle,
       body:
         retrySeconds > 0
-          ? `Please wait about ${retrySeconds}s before sending another message.`
-          : 'You can send another message now.',
+          ? `${retrySeconds}s`
+          : t.errors.rateLimitReady,
     },
     unavailable: {
       icon: AlertTriangle,
       classes: 'border-red-200 bg-red-50 text-red-700',
-      title: 'The assistant is temporarily unavailable',
+      title: t.errors.unavailableTitle,
       body:
         error.detail ||
-        `Please try again in a moment, or call our support team at ${config.support.phone}.`,
+        `${config.support.phone}`,
     },
     unauthorized: {
       icon: AlertTriangle,
       classes: 'border-red-200 bg-red-50 text-red-700',
-      title: 'Access denied',
-      body: 'This chat is not configured correctly. Please contact support.',
+      title: t.errors.unauthorizedTitle,
+      body: t.errors.unauthorizedBody,
     },
     network: {
       icon: WifiOff,
       classes: 'border-slate-200 bg-slate-50 text-slate-600',
-      title: 'Connection issue',
-      body: 'Check your internet connection and try again.',
+      title: t.errors.networkTitle,
+      body: t.errors.networkBody,
     },
   };
 

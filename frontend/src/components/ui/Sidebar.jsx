@@ -1,0 +1,309 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Plus,
+  Search,
+  MessageSquare,
+  Trash2,
+  Calculator,
+  Phone,
+  Mail,
+  Clock,
+  X,
+  Car,
+  HeartPulse,
+  Shield,
+  FileText,
+  FileSpreadsheet,
+} from 'lucide-react';
+import config from '../../config';
+import { getTranslations } from '../../i18n/translations';
+
+const TOPIC_ICONS = {
+  motor: Car,
+  health: HeartPulse,
+  life: Shield,
+  claims: FileText,
+};
+
+function formatRelativeTime(iso) {
+  if (!iso) return '';
+  const diffMs = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d ago`;
+}
+
+const Sidebar = ({
+  open,
+  onClose,
+  conversations,
+  activeConvId,
+  onNewConversation,
+  onSelectConversation,
+  onDeleteConversation,
+  onNavigate,
+  currentView,
+  onSelectTopic,
+  language,
+}) => {
+  const [query, setQuery] = useState('');
+  const t = getTranslations(language);
+
+  const filteredConversations = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return conversations;
+    return conversations.filter((c) => {
+      if (c.title?.toLowerCase().includes(q)) return true;
+      return c.messages?.some((m) => m.content?.toLowerCase().includes(q));
+    });
+  }, [conversations, query]);
+
+  const handleTopicClick = (prompt) => {
+    onNavigate?.('chat');
+    onSelectTopic?.(prompt);
+    onClose?.();
+  };
+
+  return (
+    <>
+      {open && (
+        <div
+          className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[1px] lg:hidden"
+          onClick={onClose}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside
+        aria-label="Workspace navigation"
+        className={`fixed inset-y-0 left-0 z-50 flex w-[272px] flex-col border-r border-slate-200 bg-white transition-transform duration-200 ease-out lg:static lg:z-auto ${
+          open ? 'translate-x-0' : '-translate-x-full lg:hidden'
+        }`}
+      >
+        {/* Brand lockup */}
+        <div className="flex h-14 shrink-0 items-center justify-between border-b border-slate-200 px-4">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-awash-900 shadow-soft">
+              <img src="/favicon.png" alt="smart Insurance" className="h-7 w-7 object-contain" />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold tracking-tight text-slate-900">
+                smart INSURANCE
+              </p>
+              <p className="truncate text-[11px] text-slate-500">
+                {t.brandSubtitle}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close sidebar"
+            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 lg:hidden"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+
+        {/* Primary actions & workspace views */}
+        <div className="space-y-2 border-b border-slate-200/80 p-3">
+          <button
+            type="button"
+            onClick={() => {
+              onNavigate?.('chat');
+              onNewConversation?.();
+              onClose?.();
+            }}
+            className="flex w-full items-center justify-between rounded-lg bg-awash-800 px-3 py-2 text-xs font-medium text-white shadow-soft transition hover:bg-awash-900 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
+          >
+            <span className="flex items-center gap-2 whitespace-nowrap">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {t.sidebar.newConversation}
+            </span>
+            <kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-[10px] text-white/90">
+              ⌘K
+            </kbd>
+          </button>
+
+          <div className="grid grid-cols-1 gap-1 rounded-lg bg-slate-100 p-1">
+            <button
+              type="button"
+              onClick={() => {
+                onNavigate?.('chat');
+                onClose?.();
+              }}
+              className={`flex items-center justify-start gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition ${
+                currentView === 'chat'
+                  ? 'bg-white text-slate-900 shadow-soft'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+              {t.sidebar.assistant}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onNavigate?.('quote');
+                onClose?.();
+              }}
+              className={`flex items-center justify-start gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition ${
+                currentView === 'quote'
+                  ? 'bg-white text-slate-900 shadow-soft'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Calculator className="h-3.5 w-3.5" aria-hidden="true" />
+              {t.sidebar.quoteTool}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onNavigate?.('documents');
+                onClose?.();
+              }}
+              className={`flex items-center justify-start gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition ${
+                currentView === 'documents'
+                  ? 'bg-white text-slate-900 shadow-soft'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
+              {t.sidebar.analyzeDocs}
+            </button>
+          </div>
+        </div>
+
+        {/* Conversation search + history */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div className="px-3 pt-3 pb-2">
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t.sidebar.searchPlaceholder}
+                aria-label={t.sidebar.searchPlaceholder}
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-2.5 text-xs text-slate-700 placeholder:text-slate-400 focus:border-awash-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-awash-100"
+              />
+            </div>
+          </div>
+
+          <div className="chat-scroll flex-1 overflow-y-auto px-3 pb-3">
+            <p className="mb-1.5 px-1 text-[11px] font-medium text-slate-400">
+              {t.sidebar.recentSessions}
+            </p>
+            {filteredConversations.length === 0 ? (
+              <p className="px-2 py-3 text-xs text-slate-400">
+                {conversations.length === 0
+                  ? t.sidebar.emptySessions
+                  : t.sidebar.noMatchingSessions}
+              </p>
+            ) : (
+              <ul className="space-y-1">
+                {filteredConversations.map((conv) => {
+                  const isActive = conv.id === activeConvId && currentView === 'chat';
+                  const msgCount = conv.messageCount ?? conv.messages?.length ?? 0;
+                  return (
+                    <li key={conv.id} className="group relative flex items-center">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onNavigate?.('chat');
+                          onSelectConversation?.(conv.id);
+                          onClose?.();
+                        }}
+                        className={`flex w-full flex-col rounded-lg px-2.5 py-2 pr-8 text-left transition ${
+                          isActive
+                            ? 'bg-awash-50 text-awash-900'
+                            : 'text-slate-700 hover:bg-slate-100/80'
+                        }`}
+                      >
+                        <span className="truncate text-xs font-medium">
+                          {conv.title}
+                        </span>
+                        <span className="mt-0.5 font-mono text-[10px] tabular-nums text-slate-400">
+                          {msgCount} {t.sidebar.msgs} · {formatRelativeTime(conv.updatedAt)}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDeleteConversation?.(conv.id);
+                        }}
+                        aria-label={`Delete conversation ${conv.title}`}
+                        className="absolute right-1.5 rounded p-1 text-slate-400 opacity-0 transition hover:bg-red-50 hover:text-red-600 group-hover:opacity-100 focus-visible:opacity-100"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+
+            {/* Quick topic shortcuts */}
+            <div className="mt-4 border-t border-slate-200/80 pt-3">
+              <p className="mb-1.5 px-1 text-[11px] font-medium text-slate-400">
+                {t.sidebar.directory}
+              </p>
+              <ul className="space-y-0.5">
+                {t.sidebar.topics.map(({ id, label, prompt }) => {
+                  const Icon = TOPIC_ICONS[id] || Shield;
+                  return (
+                    <li key={id}>
+                      <button
+                        type="button"
+                        onClick={() => handleTopicClick(prompt)}
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 hover:text-awash-800"
+                      >
+                        <Icon className="h-3.5 w-3.5 shrink-0 text-awash-600" aria-hidden="true" />
+                        <span className="truncate">{label}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        {/* Support details footer */}
+        <div className="shrink-0 border-t border-slate-200 bg-slate-50/70 px-4 py-3 text-[11px] text-slate-500">
+          <p className="font-medium text-slate-700">{t.sidebar.supportTitle}</p>
+          <div className="mt-1.5 space-y-1">
+            <a
+              href={`tel:${config.support.phone.replace(/[^+\d]/g, '')}`}
+              className="flex items-center gap-1.5 font-mono tabular-nums text-awash-800 hover:underline"
+            >
+              <Phone className="h-3 w-3 shrink-0" aria-hidden="true" />
+              {config.support.phone}
+            </a>
+            <a
+              href={`mailto:${config.support.email}`}
+              className="flex items-center gap-1.5 truncate hover:text-awash-800"
+            >
+              <Mail className="h-3 w-3 shrink-0" aria-hidden="true" />
+              {config.support.email}
+            </a>
+            <p className="flex items-center gap-1.5 text-slate-400">
+              <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+              {t.sidebar.hours}
+            </p>
+          </div>
+        </div>
+      </aside>
+    </>
+  );
+};
+
+export default Sidebar;

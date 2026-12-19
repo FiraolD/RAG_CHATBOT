@@ -1,19 +1,38 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Send, Square } from 'lucide-react';
+import { Send, Square, ListPlus, Calculator, Paperclip } from 'lucide-react';
+import { getTranslations } from '../../i18n/translations';
 
-const MAX_LENGTH = 4000; // must match backend max_message_length
-const COUNTER_THRESHOLD = 3500;
+const MAX_LENGTH = 4000;
+const COUNTER_THRESHOLD = 3200;
 
 /**
- * Auto-growing message input: Enter sends, Shift+Enter inserts a newline.
- * While the assistant is streaming the send button turns into "stop
- * generating"; typing is still allowed so the next question can be drafted.
+ * Enterprise auto-growing message composer with localized prompt templates,
+ * quick quote & document analysis shortcuts, stop streaming button, and keyboard shortcuts.
  */
-const Composer = ({ onSend, onStop, disabled }) => {
+const Composer = ({
+  onSend,
+  onStop,
+  disabled,
+  draftText,
+  onDraftConsumed,
+  onOpenQuote,
+  onOpenDocuments,
+  language = 'en',
+}) => {
   const [value, setValue] = useState('');
+  const [templatesOpen, setTemplatesOpen] = useState(false);
   const textareaRef = useRef(null);
+  const menuRef = useRef(null);
+  const t = getTranslations(language);
 
-  // Grow with content up to ~6 lines
+  useEffect(() => {
+    if (draftText) {
+      setValue(draftText);
+      onDraftConsumed?.();
+      requestAnimationFrame(() => textareaRef.current?.focus());
+    }
+  }, [draftText, onDraftConsumed]);
+
   useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
@@ -21,11 +40,23 @@ const Composer = ({ onSend, onStop, disabled }) => {
     el.style.height = `${Math.min(el.scrollHeight, 144)}px`;
   }, [value]);
 
+  useEffect(() => {
+    if (!templatesOpen) return undefined;
+    const handleClickOutside = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setTemplatesOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [templatesOpen]);
+
   const submit = () => {
     const trimmed = value.trim();
-    if (!trimmed || disabled) return;
+    if (!trimmed || disabled || value.length > MAX_LENGTH) return;
     onSend(trimmed);
     setValue('');
+    setTemplatesOpen(false);
     requestAnimationFrame(() => textareaRef.current?.focus());
   };
 
@@ -34,6 +65,12 @@ const Composer = ({ onSend, onStop, disabled }) => {
       event.preventDefault();
       submit();
     }
+  };
+
+  const insertTemplate = (text) => {
+    setValue(text);
+    setTemplatesOpen(false);
+    requestAnimationFrame(() => textareaRef.current?.focus());
   };
 
   const overLimit = value.length > MAX_LENGTH;
@@ -45,11 +82,11 @@ const Composer = ({ onSend, onStop, disabled }) => {
         event.preventDefault();
         submit();
       }}
-      className="border-t border-slate-200 bg-white"
+      className="bg-white"
     >
-      <div className="mx-auto max-w-3xl px-4 py-3">
+      <div className="mx-auto max-w-3xl px-4 pt-2 pb-2.5">
         <div
-          className={`flex items-end gap-2 rounded-2xl border bg-white px-3 py-2 shadow-soft transition focus-within:border-awash-400 focus-within:ring-2 focus-within:ring-awash-100 ${
+          className={`relative rounded-xl border bg-white shadow-soft transition focus-within:border-awash-400 focus-within:ring-2 focus-within:ring-awash-100 ${
             overLimit ? 'border-red-300' : 'border-slate-300'
           }`}
         >
@@ -60,43 +97,118 @@ const Composer = ({ onSend, onStop, disabled }) => {
             onChange={(event) => setValue(event.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={
-              disabled ? 'smart AI is responding...' : 'Ask about policies, claims, premiums...'
+              disabled
+                ? t.composer.placeholderDisabled
+                : t.composer.placeholder
             }
             aria-label="Message"
-            className="max-h-36 flex-1 resize-none bg-transparent py-1.5 text-[0.925rem] leading-relaxed text-slate-800 placeholder:text-slate-400 focus:outline-none"
+            className="max-h-36 w-full resize-none bg-transparent px-3.5 pt-3 pb-1.5 text-[0.925rem] leading-relaxed text-slate-800 placeholder:text-slate-400 focus:outline-none"
           />
-          {disabled ? (
-            <button
-              type="button"
-              onClick={onStop}
-              aria-label="Stop generating"
-              className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-slate-800 text-white shadow-soft transition hover:bg-slate-700 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1 sm:h-9 sm:w-9"
-            >
-              <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-            </button>
-          ) : (
-            <button
-              type="submit"
-              disabled={!value.trim() || overLimit}
-              aria-label="Send message"
-              className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-awash-700 text-white shadow-soft transition hover:bg-awash-800 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:active:scale-100 sm:h-9 sm:w-9"
-            >
-              <Send className="h-4 w-4" aria-hidden="true" />
-            </button>
-          )}
+
+          <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-2.5 py-1.5">
+            <div className="flex items-center gap-1" ref={menuRef}>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setTemplatesOpen((prev) => !prev)}
+                  aria-expanded={templatesOpen}
+                  className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
+                >
+                  <ListPlus className="h-3.5 w-3.5 text-awash-700" aria-hidden="true" />
+                  <span>{t.composer.templates}</span>
+                </button>
+
+                {templatesOpen && (
+                  <div
+                    role="menu"
+                    className="absolute bottom-full left-0 z-40 mb-2 w-72 rounded-xl border border-slate-200 bg-white p-1.5 shadow-card"
+                  >
+                    <p className="px-2.5 py-1 text-[11px] font-semibold text-slate-400">
+                      {t.composer.templatesHeader}
+                    </p>
+                    {t.composer.promptTemplates.map((tpl) => (
+                      <button
+                        key={tpl.label}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => insertTemplate(tpl.text)}
+                        className="flex w-full flex-col rounded-lg px-2.5 py-2 text-left transition hover:bg-awash-50"
+                      >
+                        <span className="text-xs font-semibold text-slate-800">
+                          {tpl.label}
+                        </span>
+                        <span className="mt-0.5 line-clamp-1 text-[11px] text-slate-500">
+                          {tpl.text}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {onOpenQuote && (
+                <button
+                  type="button"
+                  onClick={onOpenQuote}
+                  className="hidden items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-100 hover:text-awash-800 sm:flex focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
+                >
+                  <Calculator className="h-3.5 w-3.5 text-awash-700" aria-hidden="true" />
+                  <span>{t.composer.estimateQuote}</span>
+                </button>
+              )}
+
+              {onOpenDocuments && (
+                <button
+                  type="button"
+                  onClick={onOpenDocuments}
+                  className="hidden items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-100 hover:text-awash-800 md:flex focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
+                >
+                  <Paperclip className="h-3.5 w-3.5 text-awash-700" aria-hidden="true" />
+                  <span>{t.composer.analyzeFile}</span>
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              {showCounter && (
+                <span
+                  className={`font-mono text-[11px] tabular-nums ${
+                    overLimit ? 'font-medium text-red-600' : 'text-slate-400'
+                  }`}
+                  aria-live="polite"
+                >
+                  {value.length.toLocaleString()}/{MAX_LENGTH.toLocaleString()}
+                </span>
+              )}
+
+              {disabled ? (
+                <button
+                  type="button"
+                  onClick={onStop}
+                  aria-label={t.composer.stop}
+                  className="flex h-8 items-center gap-1.5 rounded-lg bg-slate-800 px-3 text-xs font-medium text-white shadow-soft transition hover:bg-slate-700 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
+                >
+                  <Square className="h-3 w-3 fill-current" aria-hidden="true" />
+                  <span>{t.composer.stop}</span>
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={!value.trim() || overLimit}
+                  aria-label={t.composer.send}
+                  className="flex h-8 items-center gap-1.5 rounded-lg bg-awash-800 px-3 text-xs font-medium text-white shadow-soft transition hover:bg-awash-900 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"
+                >
+                  <span>{t.composer.send}</span>
+                  <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          </div>
         </div>
-        <div className="mt-1 flex items-center justify-between px-1">
-          <p className="text-[10px] text-slate-400">
-            Enter to send · Shift+Enter for a new line
-          </p>
-          {showCounter && (
-            <p
-              className={`text-[10px] ${overLimit ? 'font-medium text-red-500' : 'text-slate-400'}`}
-              aria-live="polite"
-            >
-              {value.length.toLocaleString()}/{MAX_LENGTH.toLocaleString()}
-            </p>
-          )}
+
+        <div className="mt-1.5 flex items-center justify-between px-1 text-[11px] text-slate-400">
+          <span>{t.composer.hintLeft}</span>
+          <span className="hidden sm:inline">{t.composer.hintRight}</span>
         </div>
       </div>
     </form>

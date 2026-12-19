@@ -1,6 +1,8 @@
 import { GoogleGenAI } from '@google/genai';
 import type { StoredMessage } from './store.ts';
 
+export type SupportedLanguage = 'en' | 'am' | 'om';
+
 export const SYSTEM_PROMPT = `You are awashAI, a professional insurance assistant for smart Insurance Company.
 IMPORTANT RULES:
 - Be helpful, professional, and friendly
@@ -13,12 +15,28 @@ IMPORTANT RULES:
 - Available products: Motor, Health, Life, Property, Travel, Engineering, Marine Insurance
 - Hours: Monday-Friday 8:30 AM - 5:00 PM (East Africa Time)`;
 
-function buildUserPrompt(query: string, context: string): string {
+function buildSystemPrompt(language: SupportedLanguage = 'en'): string {
+  if (language === 'am') {
+    return `${SYSTEM_PROMPT}
+- LANGUAGE REQUIREMENT: Respond strictly in natural, fluent Amharic (አማርኛ) using Ethiopic script. Translate facts from the English knowledge base accurately into Amharic while preserving phone numbers (+251-11-6185000), ETB amounts, and product names clearly.`;
+  }
+  if (language === 'om') {
+    return `${SYSTEM_PROMPT}
+- LANGUAGE REQUIREMENT: Respond strictly in natural, fluent Afan Oromo (Afaan Oromoo) using standard Qubee Oromoo orthography. Translate facts from the English knowledge base accurately into Afan Oromo while preserving phone numbers (+251-11-6185000), ETB amounts, and product names clearly.`;
+  }
+  return `${SYSTEM_PROMPT}
+- LANGUAGE REQUIREMENT: Respond in English unless the user writes in Amharic (አማርኛ) or Afan Oromo (Afaan Oromoo), in which case respond in the language the user wrote in.`;
+}
+
+function buildUserPrompt(query: string, context: string, language: SupportedLanguage = 'en'): string {
+  const langLabel =
+    language === 'am' ? 'Amharic (አማርኛ)' : language === 'om' ? 'Afan Oromo (Afaan Oromoo)' : 'the appropriate language';
+
   return `Context from our knowledge base:
 ${context || 'No specific context found. Use general insurance knowledge.'}
 
 User question: ${query}
-Provide a helpful, accurate response based on the context above.
+Provide a helpful, accurate response in ${langLabel} based on the context above.
 If the exact answer isn't in context, provide general guidance and offer to connect with an agent.`;
 }
 
@@ -42,7 +60,8 @@ export function hasConfiguredLlm(): boolean {
 async function* streamGemini(
   query: string,
   context: string,
-  history: StoredMessage[]
+  history: StoredMessage[],
+  language: SupportedLanguage = 'en'
 ): AsyncGenerator<string> {
   const ai = getGeminiClient();
   if (!ai) {
@@ -54,16 +73,17 @@ async function* streamGemini(
     content: [{ type: 'text' as const, text: turn.content }],
   }));
 
+  const userPrompt = buildUserPrompt(query, context, language);
   const input =
     turns.length > 0
       ? [
           ...turns,
           {
             type: 'user_input' as const,
-            content: [{ type: 'text' as const, text: buildUserPrompt(query, context) }],
+            content: [{ type: 'text' as const, text: userPrompt }],
           },
         ]
-      : buildUserPrompt(query, context);
+      : userPrompt;
 
   const model = process.env.LLM_MODEL?.startsWith('gemini-')
     ? process.env.LLM_MODEL
@@ -72,7 +92,7 @@ async function* streamGemini(
   const stream = await ai.interactions.create({
     model,
     input,
-    system_instruction: SYSTEM_PROMPT,
+    system_instruction: buildSystemPrompt(language),
     stream: true,
     store: false,
   });
@@ -94,12 +114,13 @@ async function* streamOpenAiCompatible(
   model: string,
   query: string,
   context: string,
-  history: StoredMessage[]
+  history: StoredMessage[],
+  language: SupportedLanguage = 'en'
 ): AsyncGenerator<string> {
   const messages = [
-    { role: 'system', content: SYSTEM_PROMPT },
+    { role: 'system', content: buildSystemPrompt(language) },
     ...history.map((h) => ({ role: h.role, content: h.content })),
-    { role: 'user', content: buildUserPrompt(query, context) },
+    { role: 'user', content: buildUserPrompt(query, context, language) },
   ];
 
   const response = await fetch(`${baseUrl}/chat/completions`, {
@@ -112,7 +133,7 @@ async function* streamOpenAiCompatible(
       model,
       messages,
       temperature: 0.3,
-      max_tokens: 1024,
+      max_tokens: 4096,
       stream: true,
     }),
   });
@@ -159,7 +180,8 @@ async function* streamGroqWithFallback(
   apiKey: string,
   query: string,
   context: string,
-  history: StoredMessage[]
+  history: StoredMessage[],
+  language: SupportedLanguage = 'en'
 ): AsyncGenerator<string> {
   const configured = process.env.LLM_MODEL?.trim();
   const candidates = Array.from(
@@ -176,7 +198,8 @@ async function* streamGroqWithFallback(
         model,
         query,
         context,
-        history
+        history,
+        language
       )) {
         streamed = true;
         yield chunk;
@@ -186,7 +209,6 @@ async function* streamGroqWithFallback(
       if (streamed) throw err;
       lastError = err;
       const msg = err instanceof Error ? err.message : String(err);
-      // Try next fallback model if current model is decommissioned/unavailable
       if (msg.includes('400') || msg.includes('404') || msg.includes('model')) {
         continue;
       }
@@ -202,7 +224,8 @@ async function* streamGroqWithFallback(
 export async function* streamAnswer(
   query: string,
   context: string,
-  history: StoredMessage[]
+  history: StoredMessage[],
+  language: SupportedLanguage = 'en'
 ): AsyncGenerator<string> {
   const provider = process.env.LLM_PROVIDER?.trim().toLowerCase();
   const geminiKey = process.env.GEMINI_API_KEY?.trim();
@@ -210,7 +233,7 @@ export async function* streamAnswer(
   const openaiKey = process.env.OPENAI_API_KEY?.trim();
 
   if (provider === 'groq' && groqKey) {
-    yield* streamGroqWithFallback(groqKey, query, context, history);
+    yield* streamGroqWithFallback(groqKey, query, context, history, language);
     return;
   }
 
@@ -222,23 +245,24 @@ export async function* streamAnswer(
       model,
       query,
       context,
-      history
+      history,
+      language
     );
     return;
   }
 
   if (provider === 'gemini' && geminiKey) {
-    yield* streamGemini(query, context, history);
+    yield* streamGemini(query, context, history, language);
     return;
   }
 
   if (geminiKey) {
-    yield* streamGemini(query, context, history);
+    yield* streamGemini(query, context, history, language);
     return;
   }
 
   if (groqKey) {
-    yield* streamGroqWithFallback(groqKey, query, context, history);
+    yield* streamGroqWithFallback(groqKey, query, context, history, language);
     return;
   }
 
@@ -250,7 +274,8 @@ export async function* streamAnswer(
       model,
       query,
       context,
-      history
+      history,
+      language
     );
     return;
   }

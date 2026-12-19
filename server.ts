@@ -4,8 +4,18 @@ import path from 'node:path';
 import cors from 'cors';
 import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
+import multer from 'multer';
+import {
+  analyzeDocument,
+  askAboutDocument,
+  resolveSupportedMimeType,
+} from './server/documentAnalyzer.ts';
 import { knowledgeBase } from './server/knowledgeBase.ts';
-import { hasConfiguredLlm, streamAnswer } from './server/llm.ts';
+import {
+  hasConfiguredLlm,
+  streamAnswer,
+  type SupportedLanguage,
+} from './server/llm.ts';
 import { calculateQuote, FLOWS } from './server/quoteEngine.ts';
 import {
   checkRateLimit,
@@ -13,23 +23,59 @@ import {
   saveConversation,
   saveFeedback,
 } from './server/store.ts';
+import {
+  deleteUserConversation,
+  getConversationMessagesForUser,
+  getOrCreateUser,
+  listUserConversations,
+  listUserDocumentAnalyses,
+  saveConversationTurnForUser,
+  saveDocumentAnalysisRecord,
+  saveUserFeedback,
+} from './src/db/repository.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
-const API_KEY = process.env.API_KEY || 'awash-insurance-2024-secure-key';
+const normalizeKey = (val: string | undefined, prefix: string): string =>
+  (val || '').replace(new RegExp(`^${prefix}=`), '').trim();
+
+const VALID_API_KEYS = Array.from(
+  new Set(
+    [
+      normalizeKey(process.env.API_KEY, 'API_KEY'),
+      normalizeKey(process.env.VITE_API_KEY, 'VITE_API_KEY'),
+      'awash-insurance-2024-secure-key',
+    ].filter(Boolean)
+  )
+);
 const RATE_LIMIT_CHAT = Number(process.env.RATE_LIMIT_CHAT) || 20;
 const RATE_LIMIT_DEFAULT = Number(process.env.RATE_LIMIT_DEFAULT) || 60;
 const MEMORY_WINDOW = Number(process.env.MEMORY_WINDOW) || 6;
 const MAX_MESSAGE_LENGTH = Number(process.env.MAX_MESSAGE_LENGTH) || 4000;
 const TOP_K = Number(process.env.TOP_K) || 5;
+const WORKSPACE_UID = 'public-workspace';
+const WORKSPACE_EMAIL = 'desk@awashinsurance.com';
 
 const SESSION_ID_REGEX = /^[a-zA-Z0-9\-_]{1,64}$/;
 const FLOW_ID_REGEX = /^[a-z_]{1,32}$/;
 
+function resolveLanguage(raw: unknown): SupportedLanguage {
+  if (raw === 'am' || raw === 'om') return raw;
+  return 'en';
+}
+
 const FALLBACK_ANSWER =
   "⚠️ I'm experiencing technical difficulties. Please contact our support team at +251-11-6185000 for immediate assistance.";
 
+const MISSING_KEY_DETAIL =
+  'AI service is not configured. Please add GEMINI_API_KEY (or GROQ_API_KEY / OPENAI_API_KEY) in Settings > Secrets.';
+
 const rootDir = import.meta.dirname;
 knowledgeBase.load(path.join(rootDir, 'data'));
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 25 * 1024 * 1024 },
+});
 
 const app = express();
 app.use(cors());
@@ -38,8 +84,11 @@ app.use(express.json({ limit: '1mb' }));
 function verifyApiKey(req: Request, res: Response, next: NextFunction): void {
   const provided = req.header('X-API-Key') || '';
   const a = Buffer.from(provided, 'utf-8');
-  const b = Buffer.from(API_KEY, 'utf-8');
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+  const matches = VALID_API_KEYS.some((expected) => {
+    const b = Buffer.from(expected, 'utf-8');
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  });
+  if (!matches) {
     res.status(403).json({ error_code: 'FORBIDDEN', detail: 'Invalid API Key' });
     return;
   }
@@ -48,11 +97,7 @@ function verifyApiKey(req: Request, res: Response, next: NextFunction): void {
 
 function rateLimitMiddleware(req: Request, res: Response, next: NextFunction): void {
   const reqPath = req.path;
-  if (reqPath.startsWith('/api/v1/health')) {
-    next();
-    return;
-  }
-  if (!reqPath.startsWith('/api/v1/')) {
+  if (reqPath.startsWith('/api/v1/health') || !reqPath.startsWith('/api/v1/')) {
     next();
     return;
   }
@@ -89,9 +134,9 @@ apiRouter.get('/health/ready', (_req: Request, res: Response) => {
   const components = {
     vector_store: knowledgeBase.isReady(),
     llm_client: hasConfiguredLlm(),
-    database: true,
+    database: Boolean(process.env['SQL_HOST']),
   };
-  const status = Object.values(components).every(Boolean) ? 'ready' : 'degraded';
+  const status = components.vector_store && components.llm_client ? 'ready' : 'degraded';
   res.json({
     status,
     components,
@@ -102,11 +147,10 @@ apiRouter.get('/health/ready', (_req: Request, res: Response) => {
   });
 });
 
-const MISSING_KEY_DETAIL =
-  'AI service is not configured. Please add GEMINI_API_KEY (or GROQ_API_KEY / OPENAI_API_KEY) in Settings > Secrets.';
-
 apiRouter.post('/chat', verifyApiKey, async (req: Request, res: Response) => {
-  const { message, session_id } = req.body || {};
+  const { message, session_id, language: rawLang } = req.body || {};
+  const language = resolveLanguage(rawLang);
+
   if (typeof message !== 'string' || !message.trim() || message.length > MAX_MESSAGE_LENGTH) {
     res.status(422).json({
       error_code: 'VALIDATION_ERROR',
@@ -131,12 +175,28 @@ apiRouter.post('/chat', verifyApiKey, async (req: Request, res: Response) => {
   }
 
   const sessionId = session_id || crypto.randomUUID().replace(/-/g, '');
-  const history = getHistory(sessionId, MEMORY_WINDOW);
+  let history = getHistory(sessionId, MEMORY_WINDOW);
+
+  if (process.env['SQL_HOST'] && history.length === 0) {
+    try {
+      const dbMsgs = await getConversationMessagesForUser(WORKSPACE_UID, sessionId);
+      if (dbMsgs.length > 0) {
+        history = dbMsgs.slice(-MEMORY_WINDOW).map((m) => ({
+          role: m.role === 'bot' ? ('assistant' as const) : ('user' as const),
+          content: m.content,
+          created_at: m.created_at,
+        }));
+      }
+    } catch {
+      // Fallback to in-memory history
+    }
+  }
+
   const retrieval = knowledgeBase.retrieve(message, TOP_K);
 
   let answer = '';
   try {
-    for await (const chunk of streamAnswer(message, retrieval.context, history)) {
+    for await (const chunk of streamAnswer(message, retrieval.context, history, language)) {
       answer += chunk;
     }
   } catch (err) {
@@ -150,6 +210,21 @@ apiRouter.post('/chat', verifyApiKey, async (req: Request, res: Response) => {
   }
 
   saveConversation(sessionId, message, answer);
+  if (process.env['SQL_HOST']) {
+    try {
+      await saveConversationTurnForUser(
+        WORKSPACE_UID,
+        WORKSPACE_EMAIL,
+        sessionId,
+        message,
+        answer,
+        retrieval.sources.slice(0, 3)
+      );
+    } catch {
+      // Already logged in repository
+    }
+  }
+
   res.json({
     answer,
     session_id: sessionId,
@@ -162,7 +237,9 @@ function writeSse(res: Response, payload: Record<string, unknown>): void {
 }
 
 apiRouter.post('/chat/stream', verifyApiKey, async (req: Request, res: Response) => {
-  const { message, session_id } = req.body || {};
+  const { message, session_id, language: rawLang } = req.body || {};
+  const language = resolveLanguage(rawLang);
+
   if (typeof message !== 'string' || !message.trim() || message.length > MAX_MESSAGE_LENGTH) {
     res.status(422).json({
       error_code: 'VALIDATION_ERROR',
@@ -195,19 +272,37 @@ apiRouter.post('/chat/stream', verifyApiKey, async (req: Request, res: Response)
   res.flushHeaders();
 
   let aborted = false;
-  req.on('close', () => {
-    aborted = true;
+  res.on('close', () => {
+    if (!res.writableEnded) {
+      aborted = true;
+    }
   });
 
   const chunks: string[] = [];
   try {
-    const history = getHistory(sessionId, MEMORY_WINDOW);
+    let history = getHistory(sessionId, MEMORY_WINDOW);
+    if (process.env['SQL_HOST'] && history.length === 0) {
+      try {
+        const dbMsgs = await getConversationMessagesForUser(WORKSPACE_UID, sessionId);
+        if (dbMsgs.length > 0) {
+          history = dbMsgs.slice(-MEMORY_WINDOW).map((m) => ({
+            role: m.role === 'bot' ? ('assistant' as const) : ('user' as const),
+            content: m.content,
+            created_at: m.created_at,
+          }));
+        }
+      } catch {
+        // Fallback to in-memory history
+      }
+    }
+
     const retrieval = knowledgeBase.retrieve(message, TOP_K);
+    const topSources = retrieval.sources.slice(0, 3);
 
     writeSse(res, { type: 'start', session_id: sessionId });
-    writeSse(res, { type: 'sources', sources: retrieval.sources.slice(0, 3) });
+    writeSse(res, { type: 'sources', sources: topSources });
 
-    for await (const token of streamAnswer(message, retrieval.context, history)) {
+    for await (const token of streamAnswer(message, retrieval.context, history, language)) {
       if (aborted) break;
       chunks.push(token);
       writeSse(res, { type: 'token', content: token });
@@ -218,7 +313,22 @@ apiRouter.post('/chat/stream', verifyApiKey, async (req: Request, res: Response)
     }
 
     if (chunks.length > 0) {
-      saveConversation(sessionId, message, chunks.join(''));
+      const fullAnswer = chunks.join('');
+      saveConversation(sessionId, message, fullAnswer);
+      if (process.env['SQL_HOST']) {
+        try {
+          await saveConversationTurnForUser(
+            WORKSPACE_UID,
+            WORKSPACE_EMAIL,
+            sessionId,
+            message,
+            fullAnswer,
+            topSources
+          );
+        } catch {
+          // Logged in repository
+        }
+      }
     }
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -233,10 +343,26 @@ apiRouter.post('/chat/stream', verifyApiKey, async (req: Request, res: Response)
   }
 });
 
+// Conversation history routes
+apiRouter.get('/conversations', verifyApiKey, async (_req: Request, res: Response) => {
+  if (!process.env['SQL_HOST']) {
+    res.json({ conversations: [] });
+    return;
+  }
+  try {
+    await getOrCreateUser(WORKSPACE_UID, WORKSPACE_EMAIL, 'Customer Desk');
+    const list = await listUserConversations(WORKSPACE_UID);
+    res.json({ conversations: list });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to load conversations.';
+    res.status(500).json({ error_code: 'DATABASE_ERROR', detail: msg });
+  }
+});
+
 apiRouter.get(
   '/conversations/:sessionId/history',
   verifyApiKey,
-  (req: Request, res: Response) => {
+  async (req: Request, res: Response) => {
     const sessionId = String(req.params.sessionId || '');
     if (!SESSION_ID_REGEX.test(sessionId)) {
       res.status(422).json({
@@ -245,12 +371,164 @@ apiRouter.get(
       });
       return;
     }
-    res.json({
-      session_id: sessionId,
-      messages: getHistory(sessionId, 100),
-    });
+
+    const memMessages = getHistory(sessionId, 50);
+    if (memMessages.length > 0) {
+      res.json({ session_id: sessionId, messages: memMessages });
+      return;
+    }
+
+    if (!process.env['SQL_HOST']) {
+      res.json({ session_id: sessionId, messages: [] });
+      return;
+    }
+
+    try {
+      const msgs = await getConversationMessagesForUser(WORKSPACE_UID, sessionId);
+      res.json({ session_id: sessionId, messages: msgs });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to load conversation history.';
+      res.status(500).json({ error_code: 'DATABASE_ERROR', detail: msg });
+    }
   }
 );
+
+apiRouter.delete(
+  '/conversations/:sessionId',
+  verifyApiKey,
+  async (req: Request, res: Response) => {
+    const sessionId = String(req.params.sessionId || '');
+    if (!SESSION_ID_REGEX.test(sessionId)) {
+      res.status(422).json({
+        error_code: 'VALIDATION_ERROR',
+        detail: 'Invalid session_id format.',
+      });
+      return;
+    }
+    if (!process.env['SQL_HOST']) {
+      res.json({ deleted: true });
+      return;
+    }
+    try {
+      const deleted = await deleteUserConversation(WORKSPACE_UID, sessionId);
+      res.json({ deleted });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to delete conversation.';
+      res.status(500).json({ error_code: 'DATABASE_ERROR', detail: msg });
+    }
+  }
+);
+
+// Document & File Analysis routes
+apiRouter.get('/documents', verifyApiKey, async (_req: Request, res: Response) => {
+  if (!process.env['SQL_HOST']) {
+    res.json({ documents: [] });
+    return;
+  }
+  try {
+    await getOrCreateUser(WORKSPACE_UID, WORKSPACE_EMAIL, 'Customer Desk');
+    const analyses = await listUserDocumentAnalyses(WORKSPACE_UID);
+    res.json({ documents: analyses });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to fetch documents.';
+    res.status(500).json({ error_code: 'DATABASE_ERROR', detail: msg });
+  }
+});
+
+apiRouter.post(
+  '/documents/analyze',
+  verifyApiKey,
+  upload.single('file'),
+  async (req: Request, res: Response) => {
+    const file = req.file;
+    if (!file) {
+      res.status(400).json({
+        error_code: 'VALIDATION_ERROR',
+        detail: 'Please select a PDF, DOCX, XLSX, or PPTX file to analyze.',
+      });
+      return;
+    }
+
+    const mimeType = resolveSupportedMimeType(file.originalname, file.mimetype);
+    if (!mimeType) {
+      res.status(415).json({
+        error_code: 'UNSUPPORTED_MEDIA_TYPE',
+        detail: 'Unsupported file format. Supported formats: .pdf, .docx, .xlsx, .pptx.',
+      });
+      return;
+    }
+
+    const focusPrompt =
+      typeof req.body?.prompt === 'string' ? req.body.prompt.slice(0, 1000) : undefined;
+    const language = resolveLanguage(req.body?.language);
+
+    try {
+      const analysis = await analyzeDocument({
+        buffer: file.buffer,
+        originalName: file.originalname,
+        mimeType,
+        focusPrompt,
+        language,
+      });
+
+      let savedRecord = null;
+      if (process.env['SQL_HOST']) {
+        savedRecord = await saveDocumentAnalysisRecord(WORKSPACE_UID, WORKSPACE_EMAIL, {
+          fileName: analysis.fileName,
+          mimeType: analysis.mimeType,
+          fileSize: analysis.fileSize,
+          summary: analysis.summary,
+          structuredData: {
+            documentType: analysis.documentType,
+            keyPoints: analysis.keyPoints,
+            extractedEntities: analysis.extractedEntities,
+            recommendedActions: analysis.recommendedActions,
+          },
+        });
+      }
+
+      res.json({
+        ...analysis,
+        id: savedRecord?.id ?? null,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Document analysis failed.';
+      const status = msg.includes('GEMINI_API_KEY') ? 503 : 500;
+      res.status(status).json({ error_code: 'DOCUMENT_ANALYSIS_ERROR', detail: msg });
+    }
+  }
+);
+
+apiRouter.post('/documents/ask', verifyApiKey, async (req: Request, res: Response) => {
+  const { docId, question, language: rawLang } = req.body || {};
+  const language = resolveLanguage(rawLang);
+
+  if (
+    typeof docId !== 'string' ||
+    !docId.trim() ||
+    typeof question !== 'string' ||
+    !question.trim()
+  ) {
+    res.status(422).json({
+      error_code: 'VALIDATION_ERROR',
+      detail: 'Both docId and question are required.',
+    });
+    return;
+  }
+
+  try {
+    const answer = await askAboutDocument({
+      docId: docId.trim(),
+      question: question.trim().slice(0, 2000),
+      language,
+    });
+    res.json({ answer });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to answer document question.';
+    const status = msg.includes('GEMINI_API_KEY') ? 503 : 400;
+    res.status(status).json({ error_code: 'DOCUMENT_QA_ERROR', detail: msg });
+  }
+});
 
 apiRouter.get('/insurance-types', verifyApiKey, (_req: Request, res: Response) => {
   res.json([
@@ -263,7 +541,7 @@ apiRouter.get('/insurance-types', verifyApiKey, (_req: Request, res: Response) =
   ]);
 });
 
-apiRouter.post('/feedback', verifyApiKey, (req: Request, res: Response) => {
+apiRouter.post('/feedback', verifyApiKey, async (req: Request, res: Response) => {
   const { session_id, rating, comment } = req.body || {};
   if (typeof rating !== 'number' || !Number.isInteger(rating) || rating < 1 || rating > 5) {
     res.status(422).json({
@@ -280,11 +558,23 @@ apiRouter.post('/feedback', verifyApiKey, (req: Request, res: Response) => {
     return;
   }
 
-  saveFeedback(
-    session_id || null,
-    rating,
-    typeof comment === 'string' ? comment.slice(0, 2000) : null
-  );
+  const safeComment = typeof comment === 'string' ? comment.slice(0, 2000) : null;
+  saveFeedback(session_id || null, rating, safeComment);
+
+  if (process.env['SQL_HOST']) {
+    try {
+      await saveUserFeedback(
+        WORKSPACE_UID,
+        WORKSPACE_EMAIL,
+        session_id || null,
+        rating,
+        safeComment
+      );
+    } catch {
+      // Logged in repository
+    }
+  }
+
   res.json({ status: 'success', message: 'Thank you for your feedback!' });
 });
 
