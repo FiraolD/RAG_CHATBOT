@@ -13,10 +13,12 @@ export interface QuoteFlow {
 
 export interface QuoteResult {
   product_name: string;
+  currency: 'ETB';
   answers: Record<string, string>;
   premium_monthly: number;
   premium_annual: number;
   breakdown: Record<string, string | number>;
+  disclaimer: string;
 }
 
 export const FLOWS: Record<string, QuoteFlow> = {
@@ -160,18 +162,19 @@ export const FLOWS: Record<string, QuoteFlow> = {
 };
 
 function parseValueRange(valueStr: string): number {
-  const parts = valueStr.replace(/,/g, '').replace(/ETB/g, '').trim();
+  const parts = valueStr.replace(/,/g, '').replace(/ETB/gi, '').trim();
   if (parts.includes(' - ')) {
     const [low, high] = parts.split(' - ');
     return (parseFloat(low) + parseFloat(high)) / 2;
   }
-  if (parts.startsWith('Under ')) {
-    return parseFloat(parts.replace('Under ', '')) * 0.7;
+  if (/^under\s+/i.test(parts)) {
+    return parseFloat(parts.replace(/^under\s+/i, '')) * 0.7;
   }
-  if (parts.startsWith('Over ')) {
-    return parseFloat(parts.replace('Over ', '')) * 1.3;
+  if (/^over\s+/i.test(parts)) {
+    return parseFloat(parts.replace(/^over\s+/i, '')) * 1.3;
   }
-  const parsed = parseFloat(parts);
+  const numericOnly = parts.replace(/[^\d.]/g, '');
+  const parsed = parseFloat(numericOnly);
   return Number.isNaN(parsed) ? 0 : parsed;
 }
 
@@ -398,9 +401,12 @@ export function calculateQuote(
 
   return {
     product_name: flow.name,
+    currency: 'ETB',
     answers,
     premium_monthly: monthly,
     premium_annual: annual,
     breakdown,
+    disclaimer:
+      'Indicative estimate in ETB. Final premium is subject to underwriting inspection, policy terms, and statutory charges.',
   };
 }

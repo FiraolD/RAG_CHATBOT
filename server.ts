@@ -12,6 +12,7 @@ import {
 } from './server/documentAnalyzer.ts';
 import { knowledgeBase } from './server/knowledgeBase.ts';
 import {
+  getActiveLlmProvider,
   hasConfiguredLlm,
   streamAnswer,
   type SupportedLanguage,
@@ -71,6 +72,7 @@ const MISSING_KEY_DETAIL =
 
 const rootDir = import.meta.dirname;
 knowledgeBase.load(path.join(rootDir, 'data'));
+void knowledgeBase.initEmbeddings();
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -80,6 +82,11 @@ const upload = multer({
 const app = express();
 app.use(cors());
 app.use(express.json({ limit: '1mb' }));
+app.use((req: Request, res: Response, next: NextFunction) => {
+  const reqId = req.header('X-Request-Id') || crypto.randomUUID().slice(0, 12);
+  res.setHeader('X-Request-Id', reqId);
+  next();
+});
 
 function verifyApiKey(req: Request, res: Response, next: NextFunction): void {
   const provided = req.header('X-API-Key') || '';
@@ -131,6 +138,8 @@ apiRouter.get('/health', (_req: Request, res: Response) => {
 });
 
 apiRouter.get('/health/ready', (_req: Request, res: Response) => {
+  const ragStats = knowledgeBase.getStats();
+  const llmInfo = getActiveLlmProvider();
   const components = {
     vector_store: knowledgeBase.isReady(),
     llm_client: hasConfiguredLlm(),
@@ -140,10 +149,36 @@ apiRouter.get('/health/ready', (_req: Request, res: Response) => {
   res.json({
     status,
     components,
+    rag: ragStats,
+    llm: llmInfo,
     system: {
       runtime: 'node',
       uptime_seconds: Math.round(process.uptime()),
     },
+  });
+});
+
+apiRouter.post('/knowledge/search', verifyApiKey, async (req: Request, res: Response) => {
+  const query = typeof req.body?.query === 'string' ? req.body.query.trim() : '';
+  const topK =
+    typeof req.body?.top_k === 'number' && req.body.top_k >= 1 && req.body.top_k <= 10
+      ? Math.trunc(req.body.top_k)
+      : TOP_K;
+
+  if (!query || query.length > MAX_MESSAGE_LENGTH) {
+    res.status(422).json({
+      error_code: 'VALIDATION_ERROR',
+      detail: 'Query must be a non-empty string within length limits.',
+    });
+    return;
+  }
+
+  const retrieval = await knowledgeBase.retrieveHybrid(query, [], topK);
+  res.json({
+    query,
+    confidence: retrieval.confidence,
+    mode: retrieval.mode,
+    sources: retrieval.sources,
   });
 });
 
@@ -192,11 +227,11 @@ apiRouter.post('/chat', verifyApiKey, async (req: Request, res: Response) => {
     }
   }
 
-  const retrieval = knowledgeBase.retrieve(message, TOP_K);
+  const retrieval = await knowledgeBase.retrieveHybrid(message, history, TOP_K);
 
   let answer = '';
   try {
-    for await (const chunk of streamAnswer(message, retrieval.context, history, language)) {
+    for await (const chunk of streamAnswer(message, retrieval, history, language)) {
       answer += chunk;
     }
   } catch (err) {
@@ -228,6 +263,7 @@ apiRouter.post('/chat', verifyApiKey, async (req: Request, res: Response) => {
   res.json({
     answer,
     session_id: sessionId,
+    confidence: retrieval.confidence,
     sources: retrieval.sources.slice(0, 3),
   });
 });
@@ -296,13 +332,18 @@ apiRouter.post('/chat/stream', verifyApiKey, async (req: Request, res: Response)
       }
     }
 
-    const retrieval = knowledgeBase.retrieve(message, TOP_K);
+    const retrieval = await knowledgeBase.retrieveHybrid(message, history, TOP_K);
     const topSources = retrieval.sources.slice(0, 3);
 
     writeSse(res, { type: 'start', session_id: sessionId });
-    writeSse(res, { type: 'sources', sources: topSources });
+    writeSse(res, {
+      type: 'sources',
+      sources: topSources,
+      confidence: retrieval.confidence,
+      mode: retrieval.mode,
+    });
 
-    for await (const token of streamAnswer(message, retrieval.context, history, language)) {
+    for await (const token of streamAnswer(message, retrieval, history, language)) {
       if (aborted) break;
       chunks.push(token);
       writeSse(res, { type: 'token', content: token });
@@ -648,6 +689,14 @@ apiRouter.post('/quote/calculate', verifyApiKey, (req: Request, res: Response) =
       error_code: 'SERVICE_UNAVAILABLE',
       detail: 'Could not calculate quote. Please try again.',
     });
+  }
+});
+
+apiRouter.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  const msg = err instanceof Error ? err.message : 'Unexpected server error.';
+  console.error('Unhandled API error:', msg);
+  if (!res.headersSent) {
+    res.status(500).json({ error_code: 'INTERNAL_ERROR', detail: 'An internal error occurred.' });
   }
 });
 
