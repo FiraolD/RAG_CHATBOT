@@ -81,3 +81,54 @@ export const documentAnalysesRelations = relations(documentAnalyses, ({ one }) =
     references: [users.id],
   }),
 }));
+
+export const adminUsers = pgTable('admin_users', {
+  id: serial('id').primaryKey(),
+  email: text('email').notNull().unique(),
+  displayName: text('display_name').notNull(),
+  role: text('role').notNull().default('super_admin'),
+  passwordHash: text('password_hash').notNull(),
+  status: text('status').notNull().default('active'),
+  lastLoginAt: timestamp('last_login_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const knowledgeEntries = pgTable('knowledge_entries', {
+  id: serial('id').primaryKey(),
+  slug: text('slug').notNull().unique(),
+  department: text('department').notNull(),
+  category: text('category').notNull(),
+  keywords: text('keywords').notNull().default(''),
+  questionEn: text('question_en').notNull(),
+  answerEn: text('answer_en').notNull(),
+  questionAm: text('question_am').notNull().default(''),
+  answerAm: text('answer_am').notNull().default(''),
+  questionOm: text('question_om').notNull().default(''),
+  answerOm: text('answer_om').notNull().default(''),
+  status: text('status').notNull().default('published'),
+  owner: text('owner').notNull().default('Admin Desk'),
+  updatedBy: text('updated_by').notNull().default('system'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const systemSettings = pgTable('system_settings', {
+  key: text('key').primaryKey(),
+  valueJson: text('value_json').notNull(),
+  updatedBy: text('updated_by').notNull().default('system'),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const adminAuditLogs = pgTable('admin_audit_logs', {
+  id: serial('id').primaryKey(),
+  actorEmail: text('actor_email').notNull(),
+  actorRole: text('actor_role').notNull(),
+  action: text('action').notNull(),
+  targetType: text('target_type').notNull(),
+  targetId: text('target_id'),
+  summary: text('summary').notNull(),
+  ipAddress: text('ip_address'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+

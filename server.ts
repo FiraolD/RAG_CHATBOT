@@ -5,6 +5,7 @@ import cors from 'cors';
 import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import multer from 'multer';
+import { createAdminRouter } from './server/adminRoutes.ts';
 import {
   analyzeDocument,
   askAboutDocument,
@@ -17,7 +18,14 @@ import {
   streamAnswer,
   type SupportedLanguage,
 } from './server/llm.ts';
-import { calculateQuote, FLOWS } from './server/quoteEngine.ts';
+import { calculateQuote, FLOWS, getLocalizedQuoteFlow } from './server/quoteEngine.ts';
+import {
+  getAiConfig,
+  getGuideOverrides,
+  getPageAccessConfig,
+  getQuoteConfig,
+  loadRuntimeConfig,
+} from './server/runtimeConfig.ts';
 import {
   checkRateLimit,
   getHistory,
@@ -64,15 +72,35 @@ function resolveLanguage(raw: unknown): SupportedLanguage {
   return 'en';
 }
 
-const FALLBACK_ANSWER =
-  "⚠️ I'm experiencing technical difficulties. Please contact our support team at +251-11-6185000 for immediate assistance.";
+function resolveEffectiveLanguage(raw: unknown, text: string): SupportedLanguage {
+  const explicit = resolveLanguage(raw);
+  if (explicit === 'am' || explicit === 'om') return explicit;
+  if (/[\u1200-\u137F]/.test(text)) return 'am';
+  if (
+    /\b(inshuraansii|konkolaataa|akkamitti|maali|beenyaa|poolisii|kaffaltii|fayyaa|qabeenya|jireenya|imala|damee|teessoo|dhibee|yaala|sadaffaa|meeqa|yoom)\b/i.test(
+      text
+    )
+  ) {
+    return 'om';
+  }
+  return 'en';
+}
+
+function getFallbackAnswer(language: SupportedLanguage): string {
+  if (language === 'am') {
+    return '⚠️ ጊዜያዊ የቴክኒክ እክል አጋጥሟል። አፋጣኝ እርዳታ ለማግኘት እባክዎ የደንበኞች አገልግሎት ቡድናችንን በ +251-11-6185000 ያግኙ።';
+  }
+  if (language === 'om') {
+    return '⚠️ Rakkoon teeknikaa yeroof mudateera. Gargaarsa ariifataa argachuuf maaloo garee tajaajila maamiltootaa keenya +251-11-6185000 irratti qunnamaa.';
+  }
+  return "⚠️ I'm experiencing technical difficulties. Please contact our support team at +251-11-6185000 for immediate assistance.";
+}
 
 const MISSING_KEY_DETAIL =
   'AI service is not configured. Please add GEMINI_API_KEY (or GROQ_API_KEY / OPENAI_API_KEY) in Settings > Secrets.';
 
 const rootDir = import.meta.dirname;
 knowledgeBase.load(path.join(rootDir, 'data'));
-void knowledgeBase.initEmbeddings();
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -104,14 +132,19 @@ function verifyApiKey(req: Request, res: Response, next: NextFunction): void {
 
 function rateLimitMiddleware(req: Request, res: Response, next: NextFunction): void {
   const reqPath = req.path;
-  if (reqPath.startsWith('/api/v1/health') || !reqPath.startsWith('/api/v1/')) {
+  if (
+    reqPath.startsWith('/api/v1/health') ||
+    reqPath.startsWith('/api/v1/admin/auth') ||
+    !reqPath.startsWith('/api/v1/')
+  ) {
     next();
     return;
   }
 
+  const aiCfg = getAiConfig();
   const limit = reqPath.startsWith('/api/v1/chat')
-    ? RATE_LIMIT_CHAT
-    : RATE_LIMIT_DEFAULT;
+    ? aiCfg.rateLimitChat
+    : aiCfg.rateLimitDefault;
   const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
   const apiKey = req.header('X-API-Key') || 'anon';
   const { allowed, retryAfter } = checkRateLimit(`${clientIp}:${apiKey}`, limit);
@@ -158,14 +191,37 @@ apiRouter.get('/health/ready', (_req: Request, res: Response) => {
   });
 });
 
+apiRouter.get('/public/config', verifyApiKey, (_req: Request, res: Response) => {
+  const pageAccess = getPageAccessConfig();
+  const quoteCfg = getQuoteConfig();
+  const aiCfg = getAiConfig();
+  res.json({
+    pageAccess,
+    quoteConfig: {
+      enabledProducts: quoteCfg.enabledProducts,
+      customDisclaimer: quoteCfg.customDisclaimer,
+    },
+    guideOverrides: getGuideOverrides(),
+    support: {
+      phone: aiCfg.supportPhone,
+      email: aiCfg.supportEmail,
+      address: aiCfg.headOfficeAddress,
+      hours: aiCfg.businessHours,
+    },
+  });
+});
+
+apiRouter.use('/admin', verifyApiKey, createAdminRouter());
+
 apiRouter.post('/knowledge/search', verifyApiKey, async (req: Request, res: Response) => {
+  const aiCfg = getAiConfig();
   const query = typeof req.body?.query === 'string' ? req.body.query.trim() : '';
   const topK =
     typeof req.body?.top_k === 'number' && req.body.top_k >= 1 && req.body.top_k <= 10
       ? Math.trunc(req.body.top_k)
-      : TOP_K;
+      : aiCfg.topK;
 
-  if (!query || query.length > MAX_MESSAGE_LENGTH) {
+  if (!query || query.length > aiCfg.maxMessageLength) {
     res.status(422).json({
       error_code: 'VALIDATION_ERROR',
       detail: 'Query must be a non-empty string within length limits.',
@@ -173,7 +229,8 @@ apiRouter.post('/knowledge/search', verifyApiKey, async (req: Request, res: Resp
     return;
   }
 
-  const retrieval = await knowledgeBase.retrieveHybrid(query, [], topK);
+  const language = resolveEffectiveLanguage(req.body?.language, query);
+  const retrieval = await knowledgeBase.retrieveHybrid(query, [], topK, language);
   res.json({
     query,
     confidence: retrieval.confidence,
@@ -184,15 +241,16 @@ apiRouter.post('/knowledge/search', verifyApiKey, async (req: Request, res: Resp
 
 apiRouter.post('/chat', verifyApiKey, async (req: Request, res: Response) => {
   const { message, session_id, language: rawLang } = req.body || {};
-  const language = resolveLanguage(rawLang);
+  const aiCfg = getAiConfig();
 
-  if (typeof message !== 'string' || !message.trim() || message.length > MAX_MESSAGE_LENGTH) {
+  if (typeof message !== 'string' || !message.trim() || message.length > aiCfg.maxMessageLength) {
     res.status(422).json({
       error_code: 'VALIDATION_ERROR',
       detail: 'Message must be a non-empty string within length limits.',
     });
     return;
   }
+  const language = resolveEffectiveLanguage(rawLang, message);
   if (session_id && (typeof session_id !== 'string' || !SESSION_ID_REGEX.test(session_id))) {
     res.status(422).json({
       error_code: 'VALIDATION_ERROR',
@@ -210,13 +268,13 @@ apiRouter.post('/chat', verifyApiKey, async (req: Request, res: Response) => {
   }
 
   const sessionId = session_id || crypto.randomUUID().replace(/-/g, '');
-  let history = getHistory(sessionId, MEMORY_WINDOW);
+  let history = getHistory(sessionId, aiCfg.memoryWindow);
 
   if (process.env['SQL_HOST'] && history.length === 0) {
     try {
       const dbMsgs = await getConversationMessagesForUser(WORKSPACE_UID, sessionId);
       if (dbMsgs.length > 0) {
-        history = dbMsgs.slice(-MEMORY_WINDOW).map((m) => ({
+        history = dbMsgs.slice(-aiCfg.memoryWindow).map((m) => ({
           role: m.role === 'bot' ? ('assistant' as const) : ('user' as const),
           content: m.content,
           created_at: m.created_at,
@@ -227,7 +285,7 @@ apiRouter.post('/chat', verifyApiKey, async (req: Request, res: Response) => {
     }
   }
 
-  const retrieval = await knowledgeBase.retrieveHybrid(message, history, TOP_K);
+  const retrieval = await knowledgeBase.retrieveHybrid(message, history, aiCfg.topK, language);
 
   let answer = '';
   try {
@@ -239,7 +297,7 @@ apiRouter.post('/chat', verifyApiKey, async (req: Request, res: Response) => {
     console.warn('Chat generation failed:', msg);
     res.status(503).json({
       error_code: 'SERVICE_UNAVAILABLE',
-      detail: FALLBACK_ANSWER,
+      detail: getFallbackAnswer(language),
     });
     return;
   }
@@ -274,15 +332,16 @@ function writeSse(res: Response, payload: Record<string, unknown>): void {
 
 apiRouter.post('/chat/stream', verifyApiKey, async (req: Request, res: Response) => {
   const { message, session_id, language: rawLang } = req.body || {};
-  const language = resolveLanguage(rawLang);
+  const aiCfg = getAiConfig();
 
-  if (typeof message !== 'string' || !message.trim() || message.length > MAX_MESSAGE_LENGTH) {
+  if (typeof message !== 'string' || !message.trim() || message.length > aiCfg.maxMessageLength) {
     res.status(422).json({
       error_code: 'VALIDATION_ERROR',
       detail: 'Message must be a non-empty string within length limits.',
     });
     return;
   }
+  const language = resolveEffectiveLanguage(rawLang, message);
   if (session_id && (typeof session_id !== 'string' || !SESSION_ID_REGEX.test(session_id))) {
     res.status(422).json({
       error_code: 'VALIDATION_ERROR',
@@ -316,12 +375,12 @@ apiRouter.post('/chat/stream', verifyApiKey, async (req: Request, res: Response)
 
   const chunks: string[] = [];
   try {
-    let history = getHistory(sessionId, MEMORY_WINDOW);
+    let history = getHistory(sessionId, aiCfg.memoryWindow);
     if (process.env['SQL_HOST'] && history.length === 0) {
       try {
         const dbMsgs = await getConversationMessagesForUser(WORKSPACE_UID, sessionId);
         if (dbMsgs.length > 0) {
-          history = dbMsgs.slice(-MEMORY_WINDOW).map((m) => ({
+          history = dbMsgs.slice(-aiCfg.memoryWindow).map((m) => ({
             role: m.role === 'bot' ? ('assistant' as const) : ('user' as const),
             content: m.content,
             created_at: m.created_at,
@@ -332,7 +391,7 @@ apiRouter.post('/chat/stream', verifyApiKey, async (req: Request, res: Response)
       }
     }
 
-    const retrieval = await knowledgeBase.retrieveHybrid(message, history, TOP_K);
+    const retrieval = await knowledgeBase.retrieveHybrid(message, history, aiCfg.topK, language);
     const topSources = retrieval.sources.slice(0, 3);
 
     writeSse(res, { type: 'start', session_id: sessionId });
@@ -375,7 +434,7 @@ apiRouter.post('/chat/stream', verifyApiKey, async (req: Request, res: Response)
     const msg = err instanceof Error ? err.message : String(err);
     console.warn('Stream generation failed:', msg);
     if (!aborted) {
-      writeSse(res, { type: 'error', error: FALLBACK_ANSWER });
+      writeSse(res, { type: 'error', error: getFallbackAnswer(language) });
     }
   } finally {
     if (!res.writableEnded) {
@@ -485,7 +544,7 @@ apiRouter.post(
     if (!file) {
       res.status(400).json({
         error_code: 'VALIDATION_ERROR',
-        detail: 'Please select a PDF, DOCX, XLSX, or PPTX file to analyze.',
+        detail: 'Please select a PDF, DOCX, XLSX, PPTX, TXT, or CSV file to analyze.',
       });
       return;
     }
@@ -494,7 +553,7 @@ apiRouter.post(
     if (!mimeType) {
       res.status(415).json({
         error_code: 'UNSUPPORTED_MEDIA_TYPE',
-        detail: 'Unsupported file format. Supported formats: .pdf, .docx, .xlsx, .pptx.',
+        detail: 'Unsupported file format. Supported formats: .pdf, .docx, .xlsx, .pptx, .txt, .csv.',
       });
       return;
     }
@@ -521,6 +580,10 @@ apiRouter.post(
           summary: analysis.summary,
           structuredData: {
             documentType: analysis.documentType,
+            policyOverview: analysis.policyOverview,
+            coverageSchedule: analysis.coverageSchedule,
+            exclusionsAndConditions: analysis.exclusionsAndConditions,
+            riskAndGapChecks: analysis.riskAndGapChecks,
             keyPoints: analysis.keyPoints,
             extractedEntities: analysis.extractedEntities,
             recommendedActions: analysis.recommendedActions,
@@ -621,6 +684,7 @@ apiRouter.post('/feedback', verifyApiKey, async (req: Request, res: Response) =>
 
 apiRouter.post('/quote/start', verifyApiKey, (req: Request, res: Response) => {
   const flowId = req.body?.flow_id;
+  const language = resolveLanguage(req.body?.language);
   if (typeof flowId !== 'string' || !FLOW_ID_REGEX.test(flowId)) {
     res.status(422).json({
       error_code: 'VALIDATION_ERROR',
@@ -628,7 +692,15 @@ apiRouter.post('/quote/start', verifyApiKey, (req: Request, res: Response) => {
     });
     return;
   }
-  const flow = FLOWS[flowId];
+  const enabledMap = getQuoteConfig().enabledProducts as Record<string, boolean>;
+  if (enabledMap[flowId] === false) {
+    res.status(403).json({
+      error_code: 'PRODUCT_DISABLED',
+      detail: `The '${flowId}' quote calculator is currently disabled by administrator settings.`,
+    });
+    return;
+  }
+  const flow = getLocalizedQuoteFlow(flowId, language);
   if (!flow) {
     res.status(404).json({
       error_code: 'QUOTE_FLOW_NOT_FOUND',
@@ -642,6 +714,7 @@ apiRouter.post('/quote/start', verifyApiKey, (req: Request, res: Response) => {
 apiRouter.post('/quote/calculate', verifyApiKey, (req: Request, res: Response) => {
   const flowId = req.body?.flow_id;
   const answers = req.body?.answers;
+  const language = resolveLanguage(req.body?.language);
 
   if (
     typeof flowId !== 'string' ||
@@ -653,6 +726,15 @@ apiRouter.post('/quote/calculate', verifyApiKey, (req: Request, res: Response) =
     res.status(422).json({
       error_code: 'VALIDATION_ERROR',
       detail: 'Invalid quote payload.',
+    });
+    return;
+  }
+
+  const enabledMap = getQuoteConfig().enabledProducts as Record<string, boolean>;
+  if (enabledMap[flowId] === false) {
+    res.status(403).json({
+      error_code: 'PRODUCT_DISABLED',
+      detail: `The '${flowId}' quote calculator is currently disabled by administrator settings.`,
     });
     return;
   }
@@ -681,7 +763,7 @@ apiRouter.post('/quote/calculate', verifyApiKey, (req: Request, res: Response) =
   }
 
   try {
-    const result = calculateQuote(flowId, answers as Record<string, string>);
+    const result = calculateQuote(flowId, answers as Record<string, string>, language);
     res.json(result);
   } catch (err) {
     console.error('Quote calculation error:', err);
@@ -703,6 +785,10 @@ apiRouter.use((err: unknown, _req: Request, res: Response, _next: NextFunction) 
 app.use('/api/v1', apiRouter);
 
 async function startServer() {
+  await loadRuntimeConfig();
+  await knowledgeBase.syncWithDatabase(path.join(rootDir, 'data'));
+  void knowledgeBase.initEmbeddings();
+
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {
@@ -12,8 +12,56 @@ import {
   FileText,
   RotateCcw,
   CornerUpLeft,
+  Volume2,
+  Square,
+  ArrowRight,
 } from 'lucide-react';
 import { getTranslations } from '../../i18n/translations';
+
+/**
+ * Classifies the bot answer into one of the localized follow-up topic buckets
+ * so users unfamiliar with insurance workflows always see helpful next steps.
+ */
+function detectFollowUpTopic(message) {
+  const sourceText = Array.isArray(message?.sources)
+    ? message.sources.map((s) => `${s.source || ''} ${s.text || ''}`).join(' ')
+    : '';
+  const combined = `${message?.content || ''} ${sourceText}`.toLowerCase();
+
+  if (
+    /(claim|settlement|police report|repair|garage|beenyaa|gaaraajii|ይገባኛል|የካሳ|ጋራዥ|ጥገና|ሪፖርት)/.test(
+      combined
+    ) &&
+    !/(compare|third-party vs|ሶስተኛ ወገን እና|wal bira qabi)/.test(combined)
+  ) {
+    return 'claims';
+  }
+  if (
+    /(motor|vehicle|car|libre|comprehensive|third-party|konkolaataa|liibree|መኪና|ተሽከርካሪ|ሊብሬ|ሁሉን አቀፍ)/.test(
+      combined
+    )
+  ) {
+    return 'motor';
+  }
+  if (
+    /(health|medical|hospital|pre-existing|waiting period|term life|fayyaa|jireenya|hospitaala|ጤና|ሕክምና|ሆስፒታል|ሕይወት|የመጠበቂያ)/.test(
+      combined
+    )
+  ) {
+    return 'health';
+  }
+  return 'general';
+}
+
+function cleanSpeechText(markdown) {
+  return String(markdown || '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/\[(.*?)\]\(.*?\)/g, '$1')
+    .replace(/[#*_>|~-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 /** Collapsible list of retrieval citations under a bot answer. */
 const SourcesSection = ({ sources, t }) => {
@@ -113,13 +161,50 @@ const ChatMessage = ({
   onFeedback,
   onReusePrompt,
   onRegenerate,
+  onFollowUp,
   isLatestBot,
   isStreaming,
   language = 'en',
 }) => {
   const isBot = message.role === 'bot';
   const [copied, setCopied] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
   const t = getTranslations(language);
+
+  const canSpeak =
+    typeof window !== 'undefined' &&
+    'speechSynthesis' in window &&
+    typeof window.SpeechSynthesisUtterance !== 'undefined';
+
+  useEffect(() => {
+    return () => {
+      if (speaking && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, [speaking]);
+
+  const toggleSpeak = () => {
+    if (!canSpeak) return;
+    const synth = window.speechSynthesis;
+    if (speaking) {
+      synth.cancel();
+      setSpeaking(false);
+      return;
+    }
+
+    const spokenText = cleanSpeechText(message.content);
+    if (!spokenText) return;
+
+    synth.cancel();
+    const utterance = new window.SpeechSynthesisUtterance(spokenText);
+    utterance.lang = language === 'am' ? 'am-ET' : 'en-US';
+    utterance.rate = 0.98;
+    utterance.onend = () => setSpeaking(false);
+    utterance.onerror = () => setSpeaking(false);
+    setSpeaking(true);
+    synth.speak(utterance);
+  };
 
   const copyToClipboard = async () => {
     try {
@@ -148,8 +233,8 @@ const ChatMessage = ({
               <button
                 type="button"
                 onClick={() => onReusePrompt(message.content)}
-                aria-label="Edit or reuse prompt"
-                title="Edit or reuse prompt"
+                aria-label={t.message.reusePrompt}
+                title={t.message.reusePrompt}
                 className="mt-1.5 rounded-md p-1.5 text-slate-400 opacity-0 transition hover:bg-slate-200/70 hover:text-slate-700 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
               >
                 <CornerUpLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -171,6 +256,17 @@ const ChatMessage = ({
       </div>
     );
   }
+
+  const showFollowUps =
+    isLatestBot &&
+    !message.streaming &&
+    !isStreaming &&
+    Boolean(message.content) &&
+    typeof onFollowUp === 'function';
+  const topicBucket = showFollowUps ? detectFollowUpTopic(message) : 'general';
+  const followUpItems = showFollowUps
+    ? (t.followUps?.[topicBucket] || t.followUps?.general || [])
+    : [];
 
   return (
     <div className="flex animate-message-in gap-3">
@@ -209,8 +305,8 @@ const ChatMessage = ({
           <SourcesSection sources={message.sources} t={t} />
 
           {!message.streaming && message.content && (
-            <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
-              <div className="flex items-center gap-1">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
+              <div className="flex flex-wrap items-center gap-1">
                 <button
                   type="button"
                   onClick={copyToClipboard}
@@ -230,6 +326,31 @@ const ChatMessage = ({
                   )}
                 </button>
 
+                {canSpeak && (
+                  <button
+                    type="button"
+                    onClick={toggleSpeak}
+                    aria-label={speaking ? t.message.stopListening : t.message.listen}
+                    className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 ${
+                      speaking
+                        ? 'bg-awash-50 font-medium text-awash-800 hover:bg-awash-100'
+                        : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+                    }`}
+                  >
+                    {speaking ? (
+                      <>
+                        <Square className="h-3 w-3 fill-current" aria-hidden="true" />
+                        <span>{t.message.stopListening}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{t.message.listen}</span>
+                      </>
+                    )}
+                  </button>
+                )}
+
                 {isLatestBot && onRegenerate && (
                   <button
                     type="button"
@@ -248,9 +369,31 @@ const ChatMessage = ({
             </div>
           )}
         </div>
+
+        {followUpItems.length > 0 && (
+          <div className="mt-2.5 pl-0.5">
+            <p className="mb-1.5 text-[11px] font-medium text-slate-400">
+              {t.message.nextStepsLabel}
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {followUpItems.map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => onFollowUp(item.prompt)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 shadow-soft transition hover:border-awash-300 hover:bg-awash-50/60 hover:text-awash-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
+                >
+                  <span>{item.label}</span>
+                  <ArrowRight className="h-3 w-3 shrink-0 text-awash-600" aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
 };
 
 export default ChatMessage;
+

@@ -63,7 +63,7 @@ function deriveTitle(msgs) {
 
 /**
  * Enterprise chat state: messages, streaming, session history,
- * regeneration, transcript export, and feedback.
+ * regeneration, and feedback.
  */
 export function useChat(language = 'en') {
   const [conversations, setConversations] = useState(() => loadStoredConversations());
@@ -315,31 +315,6 @@ export function useChat(language = 'en') {
     }
   }, []);
 
-  const exportTranscript = useCallback(() => {
-    if (messages.length === 0) return;
-    const lines = [
-      '# smart Insurance — AI Assistant Transcript',
-      `Exported: ${new Date().toLocaleString()}`,
-      '',
-      ...messages.map((m) => {
-        const speaker = m.role === 'user' ? 'Customer' : 'awashAI';
-        const time = m.timestamp instanceof Date
-          ? m.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-          : '';
-        return `### ${speaker} (${time})\n${m.content}\n`;
-      }),
-    ];
-    const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `smart-insurance-chat-${new Date().toISOString().slice(0, 10)}.md`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  }, [messages]);
-
   const dismissError = useCallback(() => setError(null), []);
 
   const submitFeedback = useCallback(
@@ -368,7 +343,6 @@ export function useChat(language = 'en') {
     newConversation,
     loadConversation,
     deleteConversation,
-    exportTranscript,
     dismissError,
     submitFeedback,
   };

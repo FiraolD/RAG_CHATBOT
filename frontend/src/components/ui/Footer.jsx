@@ -3,24 +3,38 @@ import config from '../../config';
 import { getTranslations } from '../../i18n/translations';
 
 /** Quiet legal/verification footer for the enterprise workspace. */
-const Footer = ({ language = 'en' }) => {
+const Footer = ({ language = 'en', supportInfo, onOpenAdmin }) => {
   const t = getTranslations(language);
+  const phone = supportInfo?.phone || config.support.phone;
+  const email = supportInfo?.email || config.support.email;
 
   return (
     <footer className="border-t border-slate-200/80 bg-white pb-[env(safe-area-inset-bottom)]">
       <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2 px-4 py-2 text-[11px] text-slate-400">
         <span>{t.footer.disclaimer}</span>
-        <div className="flex items-center gap-3 font-mono tabular-nums">
+        <div className="flex flex-wrap items-center gap-3 font-mono tabular-nums">
           <a
-            href={`tel:${config.support.phone.replace(/[^+\d]/g, '')}`}
+            href={`tel:${phone.replace(/[^+\d]/g, '')}`}
             className="hover:text-awash-800"
           >
-            {config.support.phone}
+            {phone}
           </a>
           <span aria-hidden="true">·</span>
-          <a href={`mailto:${config.support.email}`} className="font-sans hover:text-awash-800">
-            {config.support.email}
+          <a href={`mailto:${email}`} className="font-sans hover:text-awash-800">
+            {email}
           </a>
+          {onOpenAdmin && (
+            <>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                onClick={onOpenAdmin}
+                className="font-sans text-slate-500 transition hover:text-awash-800 focus-visible:outline-none focus-visible:underline"
+              >
+                Admin
+              </button>
+            </>
+          )}
         </div>
       </div>
     </footer>

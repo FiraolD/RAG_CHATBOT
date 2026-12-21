@@ -1,18 +1,29 @@
+import { getQuoteConfig } from './runtimeConfig.ts';
+
+export interface QuoteOptionItem {
+  value: string;
+  label: string;
+}
+
 export interface QuoteQuestion {
   id: string;
   text: string;
+  localized_text?: string;
   type: 'choice' | 'text';
   options?: string[];
+  localized_options?: QuoteOptionItem[];
 }
 
 export interface QuoteFlow {
   flow_id: string;
   name: string;
+  localized_name?: string;
   questions: QuoteQuestion[];
 }
 
 export interface QuoteResult {
   product_name: string;
+  localized_product_name?: string;
   currency: 'ETB';
   answers: Record<string, string>;
   premium_monthly: number;
@@ -20,6 +31,179 @@ export interface QuoteResult {
   breakdown: Record<string, string | number>;
   disclaimer: string;
 }
+
+const QUOTE_LOCALE: Record<
+  'am' | 'om',
+  {
+    products: Record<string, string>;
+    questions: Record<string, string>;
+    options: Record<string, string>;
+    disclaimer: string;
+  }
+> = {
+  am: {
+    products: {
+      motor: 'የመኪና ኢንሹራንስ',
+      life: 'የሕይወት ኢንሹራንስ',
+      health: 'የጤና ኢንሹራንስ',
+      property: 'የንብረት ኢንሹራንስ',
+      travel: 'የጉዞ ኢንሹራንስ',
+    },
+    questions: {
+      coverage_type: 'ምን ዓይነት የሽፋን አይነት ይፈልጋሉ?',
+      vehicle_age: 'መኪናዎ ምን ያህል ዓመት ሆኖታል?',
+      vehicle_value: 'የመኪናዎ ግምታዊ ዋጋ (በብር / ETB) ስንት ነው?',
+      usage: 'መኪናዎን ለምን አገልግሎት ይጠቀሙበታል?',
+      age_group: 'የዕድሜ ክልልዎ የትኛው ነው?',
+      sum_assured: 'ምን ያህል የሽፋን መጠን (በብር / ETB) ይፈልጋሉ?',
+      term: 'ለስንት ዓመት ሽፋን ይፈልጋሉ?',
+      smoker: 'ሲጋራ ያጨሳሉ?',
+      family_size: 'ስንት ሰዎች በኢንሹራንሱ ይሸፈናሉ?',
+      coverage_level: 'የትኛውን የሽፋን ደረጃ ይመርጣሉ?',
+      property_type: 'ምን ዓይነት ንብረት ነው ኢንሹራንስ የሚገቡለት?',
+      property_value: 'የንብረትዎ ግምታዊ ዋጋ (በብር / ETB) ስንት ነው?',
+      location: 'ንብረቱ የት ይገኛል?',
+      destination: 'የጉዞ መዳረሻዎ ወዴት ነው?',
+      duration: 'ጉዞዎ ለምን ያህል ቀናት ይቆያል?',
+      travelers: 'ስንት ተጓዦች አሉ?',
+    },
+    options: {
+      Comprehensive: 'ሁሉን አቀፍ (Comprehensive)',
+      'Third Party': 'የሶስተኛ ወገን (Third Party)',
+      'Less than 3 years': 'ከ3 ዓመት በታች',
+      '3-7 years': 'ከ3–7 ዓመት',
+      'More than 7 years': 'ከ7 ዓመት በላይ',
+      'Under 500,000': 'ከ500,000 ብር በታች',
+      '500,000 - 1,500,000': '500,000 – 1,500,000 ብር',
+      'Over 1,500,000': 'ከ1,500,000 ብር በላይ',
+      Private: 'የግል አገልግሎት',
+      Commercial: 'የንግድ አገልግሎት',
+      '18-30': '18–30 ዓመት',
+      '31-45': '31–45 ዓመት',
+      '46-60': '46–60 ዓመት',
+      'Over 60': 'ከ60 ዓመት በላይ',
+      '100,000 - 500,000': '100,000 – 500,000 ብር',
+      '500,000 - 2,000,000': '500,000 – 2,000,000 ብር',
+      'Over 2,000,000': 'ከ2,000,000 ብር በላይ',
+      '5 years': '5 ዓመት',
+      '10 years': '10 ዓመት',
+      '15 years': '15 ዓመት',
+      '20 years': '20 ዓመት',
+      Yes: 'አዎ',
+      No: 'አይደለም',
+      '1 (Individual)': '1 (ግለሰብ)',
+      '2 (Couple)': '2 (ባልና ሚስት)',
+      '3-4 (Family)': '3–4 (ቤተሰብ)',
+      '5+ (Extended Family)': '5+ (ሰፊ ቤተሰብ)',
+      Basic: 'መሠረታዊ (Basic)',
+      Standard: 'መደበኛ (Standard)',
+      Premium: 'ፕሪሚየም (Premium)',
+      House: 'መኖሪያ ቤት',
+      Apartment: 'አፓርትመንት',
+      Office: 'ቢሮ',
+      Warehouse: 'መጋዘን',
+      'Under 2,000,000': 'ከ2,000,000 ብር በታች',
+      '2,000,000 - 5,000,000': '2,000,000 – 5,000,000 ብር',
+      'Over 5,000,000': 'ከ5,000,000 ብር በላይ',
+      'Addis Ababa': 'አዲስ አበባ',
+      'Other major city': 'ሌላ ትልቅ ከተማ',
+      'Rural area': 'ገጠራማ አካባቢ',
+      'Domestic (Ethiopia)': 'የሀገር ውስጥ (ኢትዮጵያ)',
+      Africa: 'አፍሪካ',
+      International: 'ዓለም አቀፍ',
+      '1-7 days': 'ከ1–7 ቀናት',
+      '8-30 days': 'ከ8–30 ቀናት',
+      'Over 30 days': 'ከ30 ቀናት በላይ',
+      '1': '1',
+      '2': '2',
+      '3-4': '3–4',
+      '5+': '5+',
+    },
+    disclaimer:
+      'ይህ በኢትዮጵያ ብር (ETB) የተሰላ ግምታዊ ዋጋ ነው። የመጨረሻው አረቦን በአንደርራይቲንግ ምርመራ እና በሕጋዊ ክፍያዎች ላይ ተመስርቶ ይወሰናል።',
+  },
+  om: {
+    products: {
+      motor: 'Inshuraansii Konkolaataa',
+      life: 'Inshuraansii Jireenyaa',
+      health: 'Inshuraansii Fayyaa',
+      property: 'Inshuraansii Qabeenyaa',
+      travel: 'Inshuraansii Imalaa',
+    },
+    questions: {
+      coverage_type: 'Gosa uwwisa akkamii barbaaddu?',
+      vehicle_age: 'Umuriin konkolaataa keessanii waggaa meeqa?',
+      vehicle_value: 'Gatiin tilmaamaa konkolaataa keessanii (ETB) meeqa?',
+      usage: 'Konkolaataa keessan maaliif fayyadamtu?',
+      age_group: 'Gareen umurii keessanii kam?',
+      sum_assured: 'Hanga uwwisaa (ETB) meeqa barbaaddu?',
+      term: 'Waggaa meeqaaf uwwisa barbaaddu?',
+      smoker: 'Tamboo ni xuuxxuu?',
+      family_size: 'Namoota meeqatu uwwisa argata?',
+      coverage_level: 'Sadarkaa uwwisaa kam filattu?',
+      property_type: 'Gosa qabeenyaa kamtu inshuraansii gala?',
+      property_value: 'Gatiin tilmaamaa qabeenya keessanii (ETB) meeqa?',
+      location: 'Qabeenyichi eessatti argama?',
+      destination: 'Bakki imalaa keessanii eessa?',
+      duration: 'Imalli keessan guyyoota meeqa fudhata?',
+      travelers: 'Imaltoota meeqatu jira?',
+    },
+    options: {
+      Comprehensive: 'Guutuu (Comprehensive)',
+      'Third Party': 'Qaama Sadaffaa (Third Party)',
+      'Less than 3 years': 'Waggaa 3 gadi',
+      '3-7 years': 'Waggaa 3–7',
+      'More than 7 years': 'Waggaa 7 ol',
+      'Under 500,000': 'ETB 500,000 gadi',
+      '500,000 - 1,500,000': 'ETB 500,000 – 1,500,000',
+      'Over 1,500,000': 'ETB 1,500,000 ol',
+      Private: 'Tajaajila dhuunfaa',
+      Commercial: 'Tajaajila daldalaa',
+      '18-30': 'Waggaa 18–30',
+      '31-45': 'Waggaa 31–45',
+      '46-60': 'Waggaa 46–60',
+      'Over 60': 'Waggaa 60 ol',
+      '100,000 - 500,000': 'ETB 100,000 – 500,000',
+      '500,000 - 2,000,000': 'ETB 500,000 – 2,000,000',
+      'Over 2,000,000': 'ETB 2,000,000 ol',
+      '5 years': 'Waggaa 5',
+      '10 years': 'Waggaa 10',
+      '15 years': 'Waggaa 15',
+      '20 years': 'Waggaa 20',
+      Yes: 'Eeyyee',
+      No: 'Lakki',
+      '1 (Individual)': '1 (Nama dhuunfaa)',
+      '2 (Couple)': '2 (Abbaa manaa fi haadha manaa)',
+      '3-4 (Family)': '3–4 (Maatii)',
+      '5+ (Extended Family)': '5+ (Maatii balʼaa)',
+      Basic: 'Buʼuuraa (Basic)',
+      Standard: 'Idilee (Standard)',
+      Premium: 'Olʼaanaa (Premium)',
+      House: 'Mana jireenyaa',
+      Apartment: 'Apaartimantii',
+      Office: 'Waajjira',
+      Warehouse: 'Kuusaa (Mana kuusaa)',
+      'Under 2,000,000': 'ETB 2,000,000 gadi',
+      '2,000,000 - 5,000,000': 'ETB 2,000,000 – 5,000,000',
+      'Over 5,000,000': 'ETB 5,000,000 ol',
+      'Addis Ababa': 'Finfinnee (Addis Ababa)',
+      'Other major city': 'Magaalaa guddaa biraa',
+      'Rural area': 'Naannoo baadiyyaa',
+      'Domestic (Ethiopia)': 'Biyya keessaa (Itoophiyaa)',
+      Africa: 'Afrikaa',
+      International: 'Idil-addunyaa',
+      '1-7 days': 'Guyyaa 1–7',
+      '8-30 days': 'Guyyaa 8–30',
+      'Over 30 days': 'Guyyaa 30 ol',
+      '1': '1',
+      '2': '2',
+      '3-4': '3–4',
+      '5+': '5+',
+    },
+    disclaimer:
+      'Kun tilmaama jalqabaa qarshii Itoophiyaatiin (ETB) dhiyaate dha. Kaffaltiin xumuraa qorannoo riskii fi kaffaltii seeraa irratti hundaaʼa.',
+  },
+};
 
 export const FLOWS: Record<string, QuoteFlow> = {
   motor: {
@@ -362,9 +546,42 @@ function calculateTravelPremium(answers: Record<string, string>) {
   };
 }
 
+export function getLocalizedQuoteFlow(
+  flowId: string,
+  language: 'en' | 'am' | 'om' = 'en'
+): QuoteFlow | null {
+  const flow = FLOWS[flowId];
+  if (!flow) return null;
+  if (language === 'en') {
+    return {
+      ...flow,
+      localized_name: flow.name,
+      questions: flow.questions.map((q) => ({
+        ...q,
+        localized_text: q.text,
+        localized_options: q.options?.map((o) => ({ value: o, label: o })),
+      })),
+    };
+  }
+  const dict = QUOTE_LOCALE[language];
+  return {
+    ...flow,
+    localized_name: dict.products[flow.flow_id] || flow.name,
+    questions: flow.questions.map((q) => ({
+      ...q,
+      localized_text: dict.questions[q.id] || q.text,
+      localized_options: q.options?.map((o) => ({
+        value: o,
+        label: dict.options[o] || o,
+      })),
+    })),
+  };
+}
+
 export function calculateQuote(
   flowId: string,
-  answers: Record<string, string>
+  answers: Record<string, string>,
+  language: 'en' | 'am' | 'om' = 'en'
 ): QuoteResult {
   const flow = FLOWS[flowId];
   if (!flow) {
@@ -399,14 +616,32 @@ export function calculateQuote(
     throw new Error(`Unsupported flow: ${flowId}`);
   }
 
+  const quoteCfg = getQuoteConfig();
+  const multiplier =
+    quoteCfg.multipliers[flowId as keyof typeof quoteCfg.multipliers] ?? 1;
+  if (multiplier !== 1) {
+    annual = round2(annual * multiplier);
+    monthly = flowId === 'travel' ? annual : round2(annual / 12);
+    breakdown.admin_rate_multiplier = multiplier;
+  }
+
+  const dict = language === 'en' ? null : QUOTE_LOCALE[language];
+  const localizedAnswers: Record<string, string> = {};
+  for (const [k, v] of Object.entries(answers)) {
+    localizedAnswers[k] = dict?.options[v] || v;
+  }
+
   return {
     product_name: flow.name,
+    localized_product_name: dict ? dict.products[flowId] || flow.name : flow.name,
     currency: 'ETB',
-    answers,
+    answers: localizedAnswers,
     premium_monthly: monthly,
     premium_annual: annual,
     breakdown,
     disclaimer:
+      quoteCfg.customDisclaimer ||
+      dict?.disclaimer ||
       'Indicative estimate in ETB. Final premium is subject to underwriting inspection, policy terms, and statutory charges.',
   };
 }

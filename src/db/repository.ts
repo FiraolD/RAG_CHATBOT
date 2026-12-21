@@ -1,10 +1,14 @@
-import { and, count, desc, eq } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, or, sql } from 'drizzle-orm';
 import { db } from './index.ts';
 import {
+  adminAuditLogs,
+  adminUsers,
   conversations,
   documentAnalyses,
   feedbackEntries,
+  knowledgeEntries,
   messages,
+  systemSettings,
   users,
 } from './schema.ts';
 
@@ -273,3 +277,611 @@ export async function listUserDocumentAnalyses(uid: string) {
     throw new Error('Database query failed. Please try again later.', { cause: error });
   }
 }
+
+// ============================================================
+// Admin Users & Access Control
+// ============================================================
+
+export async function countAdminUsers(): Promise<number> {
+  const rows = await db.select({ total: count(adminUsers.id) }).from(adminUsers);
+  return Number(rows[0]?.total || 0);
+}
+
+export async function findAdminUserByEmail(email: string) {
+  const rows = await db
+    .select()
+    .from(adminUsers)
+    .where(eq(adminUsers.email, email.toLowerCase()))
+    .limit(1);
+  return rows[0] || null;
+}
+
+export async function findAdminUserById(id: number) {
+  const rows = await db.select().from(adminUsers).where(eq(adminUsers.id, id)).limit(1);
+  return rows[0] || null;
+}
+
+export async function listAdminUsers() {
+  const rows = await db
+    .select({
+      id: adminUsers.id,
+      email: adminUsers.email,
+      displayName: adminUsers.displayName,
+      role: adminUsers.role,
+      status: adminUsers.status,
+      lastLoginAt: adminUsers.lastLoginAt,
+      createdAt: adminUsers.createdAt,
+      updatedAt: adminUsers.updatedAt,
+    })
+    .from(adminUsers)
+    .orderBy(adminUsers.id);
+
+  return rows.map((r) => ({
+    ...r,
+    lastLoginAt: r.lastLoginAt ? r.lastLoginAt.toISOString() : null,
+    createdAt: r.createdAt.toISOString(),
+    updatedAt: r.updatedAt.toISOString(),
+  }));
+}
+
+export async function createAdminUser(params: {
+  email: string;
+  displayName: string;
+  role: string;
+  passwordHash: string;
+  status?: string;
+}) {
+  const inserted = await db
+    .insert(adminUsers)
+    .values({
+      email: params.email.toLowerCase(),
+      displayName: params.displayName,
+      role: params.role,
+      passwordHash: params.passwordHash,
+      status: params.status || 'active',
+    })
+    .returning({
+      id: adminUsers.id,
+      email: adminUsers.email,
+      displayName: adminUsers.displayName,
+      role: adminUsers.role,
+      status: adminUsers.status,
+      createdAt: adminUsers.createdAt,
+    });
+  return inserted[0];
+}
+
+export async function updateAdminUser(
+  id: number,
+  patch: {
+    displayName?: string;
+    role?: string;
+    status?: string;
+    passwordHash?: string;
+  }
+) {
+  const updated = await db
+    .update(adminUsers)
+    .set({
+      ...(patch.displayName !== undefined ? { displayName: patch.displayName } : {}),
+      ...(patch.role !== undefined ? { role: patch.role } : {}),
+      ...(patch.status !== undefined ? { status: patch.status } : {}),
+      ...(patch.passwordHash !== undefined ? { passwordHash: patch.passwordHash } : {}),
+      updatedAt: new Date(),
+    })
+    .where(eq(adminUsers.id, id))
+    .returning({
+      id: adminUsers.id,
+      email: adminUsers.email,
+      displayName: adminUsers.displayName,
+      role: adminUsers.role,
+      status: adminUsers.status,
+      lastLoginAt: adminUsers.lastLoginAt,
+      createdAt: adminUsers.createdAt,
+      updatedAt: adminUsers.updatedAt,
+    });
+  return updated[0] || null;
+}
+
+export async function deleteAdminUser(id: number): Promise<boolean> {
+  const deleted = await db
+    .delete(adminUsers)
+    .where(eq(adminUsers.id, id))
+    .returning({ id: adminUsers.id });
+  return deleted.length > 0;
+}
+
+export async function updateAdminLastLogin(id: number): Promise<void> {
+  await db
+    .update(adminUsers)
+    .set({ lastLoginAt: new Date() })
+    .where(eq(adminUsers.id, id));
+}
+
+// ============================================================
+// Knowledge Base CMS
+// ============================================================
+
+export interface KnowledgeEntryInput {
+  slug: string;
+  department: string;
+  category: string;
+  keywords?: string;
+  questionEn: string;
+  answerEn: string;
+  questionAm?: string;
+  answerAm?: string;
+  questionOm?: string;
+  answerOm?: string;
+  status?: string;
+  owner?: string;
+  updatedBy?: string;
+}
+
+export async function countKnowledgeEntries(): Promise<number> {
+  const rows = await db.select({ total: count(knowledgeEntries.id) }).from(knowledgeEntries);
+  return Number(rows[0]?.total || 0);
+}
+
+export async function seedKnowledgeEntriesIfEmpty(items: KnowledgeEntryInput[]): Promise<number> {
+  const existingCount = await countKnowledgeEntries();
+  if (existingCount > 0 || items.length === 0) return 0;
+
+  let insertedCount = 0;
+  for (const item of items) {
+    try {
+      await db
+        .insert(knowledgeEntries)
+        .values({
+          slug: item.slug,
+          department: item.department,
+          category: item.category,
+          keywords: item.keywords || '',
+          questionEn: item.questionEn,
+          answerEn: item.answerEn,
+          questionAm: item.questionAm || '',
+          answerAm: item.answerAm || '',
+          questionOm: item.questionOm || '',
+          answerOm: item.answerOm || '',
+          status: item.status || 'published',
+          owner: item.owner || 'Admin Desk',
+          updatedBy: item.updatedBy || 'seed',
+        })
+        .onConflictDoNothing({ target: knowledgeEntries.slug });
+      insertedCount++;
+    } catch {
+      // Skip duplicate slug collisions
+    }
+  }
+  return insertedCount;
+}
+
+export async function listKnowledgeEntries(filters?: {
+  search?: string;
+  department?: string;
+  status?: string;
+}) {
+  const conditions = [];
+  if (filters?.department && filters.department !== 'all') {
+    conditions.push(eq(knowledgeEntries.department, filters.department));
+  }
+  if (filters?.status && filters.status !== 'all') {
+    conditions.push(eq(knowledgeEntries.status, filters.status));
+  }
+  if (filters?.search?.trim()) {
+    const term = `%${filters.search.trim()}%`;
+    conditions.push(
+      or(
+        ilike(knowledgeEntries.questionEn, term),
+        ilike(knowledgeEntries.answerEn, term),
+        ilike(knowledgeEntries.questionAm, term),
+        ilike(knowledgeEntries.questionOm, term),
+        ilike(knowledgeEntries.keywords, term),
+        ilike(knowledgeEntries.category, term)
+      )
+    );
+  }
+
+  const rows = await db
+    .select()
+    .from(knowledgeEntries)
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
+    .orderBy(desc(knowledgeEntries.updatedAt), knowledgeEntries.id);
+
+  return rows.map((r) => ({
+    ...r,
+    createdAt: r.createdAt.toISOString(),
+    updatedAt: r.updatedAt.toISOString(),
+  }));
+}
+
+export async function createKnowledgeEntry(input: KnowledgeEntryInput) {
+  const inserted = await db
+    .insert(knowledgeEntries)
+    .values({
+      slug: input.slug,
+      department: input.department,
+      category: input.category,
+      keywords: input.keywords || '',
+      questionEn: input.questionEn,
+      answerEn: input.answerEn,
+      questionAm: input.questionAm || '',
+      answerAm: input.answerAm || '',
+      questionOm: input.questionOm || '',
+      answerOm: input.answerOm || '',
+      status: input.status || 'published',
+      owner: input.owner || 'Admin Desk',
+      updatedBy: input.updatedBy || 'admin',
+    })
+    .returning();
+
+  const r = inserted[0];
+  return {
+    ...r,
+    createdAt: r.createdAt.toISOString(),
+    updatedAt: r.updatedAt.toISOString(),
+  };
+}
+
+export async function updateKnowledgeEntry(
+  id: number,
+  patch: Partial<KnowledgeEntryInput>
+) {
+  const updated = await db
+    .update(knowledgeEntries)
+    .set({
+      ...(patch.department !== undefined ? { department: patch.department } : {}),
+      ...(patch.category !== undefined ? { category: patch.category } : {}),
+      ...(patch.keywords !== undefined ? { keywords: patch.keywords } : {}),
+      ...(patch.questionEn !== undefined ? { questionEn: patch.questionEn } : {}),
+      ...(patch.answerEn !== undefined ? { answerEn: patch.answerEn } : {}),
+      ...(patch.questionAm !== undefined ? { questionAm: patch.questionAm } : {}),
+      ...(patch.answerAm !== undefined ? { answerAm: patch.answerAm } : {}),
+      ...(patch.questionOm !== undefined ? { questionOm: patch.questionOm } : {}),
+      ...(patch.answerOm !== undefined ? { answerOm: patch.answerOm } : {}),
+      ...(patch.status !== undefined ? { status: patch.status } : {}),
+      ...(patch.owner !== undefined ? { owner: patch.owner } : {}),
+      ...(patch.updatedBy !== undefined ? { updatedBy: patch.updatedBy } : {}),
+      updatedAt: new Date(),
+    })
+    .where(eq(knowledgeEntries.id, id))
+    .returning();
+
+  if (!updated[0]) return null;
+  const r = updated[0];
+  return {
+    ...r,
+    createdAt: r.createdAt.toISOString(),
+    updatedAt: r.updatedAt.toISOString(),
+  };
+}
+
+export async function deleteKnowledgeEntry(id: number): Promise<boolean> {
+  const deleted = await db
+    .delete(knowledgeEntries)
+    .where(eq(knowledgeEntries.id, id))
+    .returning({ id: knowledgeEntries.id });
+  return deleted.length > 0;
+}
+
+// ============================================================
+// System Settings & Audit Logs
+// ============================================================
+
+export async function getSystemSetting(key: string) {
+  const rows = await db
+    .select()
+    .from(systemSettings)
+    .where(eq(systemSettings.key, key))
+    .limit(1);
+  return rows[0] || null;
+}
+
+export async function listSystemSettings() {
+  const rows = await db.select().from(systemSettings).orderBy(systemSettings.key);
+  return rows.map((r) => ({
+    ...r,
+    updatedAt: r.updatedAt.toISOString(),
+  }));
+}
+
+export async function upsertSystemSetting(
+  key: string,
+  valueJson: string,
+  updatedBy: string
+) {
+  const rows = await db
+    .insert(systemSettings)
+    .values({
+      key,
+      valueJson,
+      updatedBy,
+    })
+    .onConflictDoUpdate({
+      target: systemSettings.key,
+      set: {
+        valueJson,
+        updatedBy,
+        updatedAt: new Date(),
+      },
+    })
+    .returning();
+  return rows[0];
+}
+
+export async function insertAuditLog(entry: {
+  actorEmail: string;
+  actorRole: string;
+  action: string;
+  targetType: string;
+  targetId?: string | null;
+  summary: string;
+  ipAddress?: string | null;
+}) {
+  try {
+    await db.insert(adminAuditLogs).values({
+      actorEmail: entry.actorEmail,
+      actorRole: entry.actorRole,
+      action: entry.action,
+      targetType: entry.targetType,
+      targetId: entry.targetId ?? null,
+      summary: entry.summary.slice(0, 500),
+      ipAddress: entry.ipAddress ?? null,
+    });
+  } catch (err) {
+    console.warn('Failed to write audit log:', err instanceof Error ? err.message : err);
+  }
+}
+
+export async function listAuditLogs(filters?: { action?: string; limit?: number }) {
+  const limit = Math.min(200, Math.max(10, filters?.limit || 80));
+  const whereClause =
+    filters?.action && filters.action !== 'all'
+      ? eq(adminAuditLogs.action, filters.action)
+      : undefined;
+
+  const rows = await db
+    .select()
+    .from(adminAuditLogs)
+    .where(whereClause)
+    .orderBy(desc(adminAuditLogs.createdAt), desc(adminAuditLogs.id))
+    .limit(limit);
+
+  return rows.map((r) => ({
+    ...r,
+    createdAt: r.createdAt.toISOString(),
+  }));
+}
+
+// ============================================================
+// Admin Overview, Conversations, Feedback & Documents
+// ============================================================
+
+export async function getAdminDashboardStats() {
+  const [
+    convRows,
+    msgRows,
+    docRows,
+    kbRows,
+    adminRows,
+    fbStatsRows,
+    recentConvRows,
+  ] = await Promise.all([
+    db.select({ total: count(conversations.id) }).from(conversations),
+    db.select({ total: count(messages.id) }).from(messages),
+    db.select({ total: count(documentAnalyses.id) }).from(documentAnalyses),
+    db
+      .select({
+        status: knowledgeEntries.status,
+        total: count(knowledgeEntries.id),
+      })
+      .from(knowledgeEntries)
+      .groupBy(knowledgeEntries.status),
+    db
+      .select({
+        status: adminUsers.status,
+        total: count(adminUsers.id),
+      })
+      .from(adminUsers)
+      .groupBy(adminUsers.status),
+    db
+      .select({
+        total: count(feedbackEntries.id),
+        avgRating: sql<string>`COALESCE(AVG(${feedbackEntries.rating}), 0)`,
+        positiveCount: sql<number>`COUNT(*) FILTER (WHERE ${feedbackEntries.rating} >= 4)`,
+        negativeCount: sql<number>`COUNT(*) FILTER (WHERE ${feedbackEntries.rating} <= 2)`,
+      })
+      .from(feedbackEntries),
+    db
+      .select({
+        day: sql<string>`TO_CHAR(DATE_TRUNC('day', ${messages.createdAt}), 'YYYY-MM-DD')`,
+        total: count(messages.id),
+      })
+      .from(messages)
+      .where(sql`${messages.createdAt} >= NOW() - INTERVAL '7 days'`)
+      .groupBy(sql`DATE_TRUNC('day', ${messages.createdAt})`)
+      .orderBy(sql`DATE_TRUNC('day', ${messages.createdAt})`),
+  ]);
+
+  const kbByStatus: Record<string, number> = {};
+  for (const row of kbRows) {
+    kbByStatus[row.status] = Number(row.total) || 0;
+  }
+  const adminsByStatus: Record<string, number> = {};
+  for (const row of adminRows) {
+    adminsByStatus[row.status] = Number(row.total) || 0;
+  }
+
+  const fb = fbStatsRows[0];
+  return {
+    totalConversations: Number(convRows[0]?.total || 0),
+    totalMessages: Number(msgRows[0]?.total || 0),
+    totalDocuments: Number(docRows[0]?.total || 0),
+    kbPublished: kbByStatus.published || 0,
+    kbDraft: kbByStatus.draft || 0,
+    kbArchived: kbByStatus.archived || 0,
+    activeAdmins: adminsByStatus.active || 0,
+    suspendedAdmins: adminsByStatus.suspended || 0,
+    feedbackTotal: Number(fb?.total || 0),
+    feedbackAvgRating: Math.round(Number(fb?.avgRating || 0) * 100) / 100,
+    feedbackPositive: Number(fb?.positiveCount || 0),
+    feedbackNegative: Number(fb?.negativeCount || 0),
+    dailyMessages: recentConvRows.map((r) => ({
+      day: r.day,
+      count: Number(r.total) || 0,
+    })),
+  };
+}
+
+export async function listAllConversationsAdmin(filters?: { search?: string; limit?: number }) {
+  const limit = Math.min(100, Math.max(10, filters?.limit || 50));
+  const searchTerm = filters?.search?.trim();
+  const whereClause = searchTerm
+    ? or(
+        ilike(conversations.title, `%${searchTerm}%`),
+        ilike(conversations.sessionId, `%${searchTerm}%`),
+        ilike(users.email, `%${searchTerm}%`)
+      )
+    : undefined;
+
+  const rows = await db
+    .select({
+      id: conversations.id,
+      sessionId: conversations.sessionId,
+      title: conversations.title,
+      userEmail: users.email,
+      createdAt: conversations.createdAt,
+      updatedAt: conversations.updatedAt,
+      messageCount: count(messages.id),
+    })
+    .from(conversations)
+    .innerJoin(users, eq(conversations.userId, users.id))
+    .leftJoin(messages, eq(messages.conversationId, conversations.id))
+    .where(whereClause)
+    .groupBy(
+      conversations.id,
+      conversations.sessionId,
+      conversations.title,
+      users.email,
+      conversations.createdAt,
+      conversations.updatedAt
+    )
+    .orderBy(desc(conversations.updatedAt))
+    .limit(limit);
+
+  return rows.map((r) => ({
+    ...r,
+    messageCount: Number(r.messageCount) || 0,
+    createdAt: r.createdAt.toISOString(),
+    updatedAt: r.updatedAt.toISOString(),
+  }));
+}
+
+export async function getConversationDetailAdmin(sessionId: string) {
+  const convRows = await db
+    .select({
+      id: conversations.id,
+      sessionId: conversations.sessionId,
+      title: conversations.title,
+      createdAt: conversations.createdAt,
+      updatedAt: conversations.updatedAt,
+    })
+    .from(conversations)
+    .where(eq(conversations.sessionId, sessionId))
+    .limit(1);
+
+  if (convRows.length === 0) return null;
+
+  const msgRows = await db
+    .select()
+    .from(messages)
+    .where(eq(messages.conversationId, convRows[0].id))
+    .orderBy(messages.id);
+
+  return {
+    ...convRows[0],
+    createdAt: convRows[0].createdAt.toISOString(),
+    updatedAt: convRows[0].updatedAt.toISOString(),
+    messages: msgRows.map((m) => ({
+      id: m.id,
+      role: m.role === 'assistant' ? 'bot' : 'user',
+      content: m.content,
+      sources: m.sourcesJson ? JSON.parse(m.sourcesJson) : [],
+      feedback: m.feedback,
+      createdAt: m.createdAt.toISOString(),
+    })),
+  };
+}
+
+export async function deleteConversationAdmin(sessionId: string): Promise<boolean> {
+  const deleted = await db
+    .delete(conversations)
+    .where(eq(conversations.sessionId, sessionId))
+    .returning({ id: conversations.id });
+  return deleted.length > 0;
+}
+
+export async function listAllFeedbackAdmin(filters?: { ratingFilter?: 'all' | 'positive' | 'negative' }) {
+  const whereClause =
+    filters?.ratingFilter === 'positive'
+      ? sql`${feedbackEntries.rating} >= 4`
+      : filters?.ratingFilter === 'negative'
+      ? sql`${feedbackEntries.rating} <= 2`
+      : undefined;
+
+  const rows = await db
+    .select()
+    .from(feedbackEntries)
+    .where(whereClause)
+    .orderBy(desc(feedbackEntries.createdAt), desc(feedbackEntries.id))
+    .limit(100);
+
+  return rows.map((r) => ({
+    ...r,
+    createdAt: r.createdAt.toISOString(),
+  }));
+}
+
+export async function deleteFeedbackAdmin(id: number): Promise<boolean> {
+  const deleted = await db
+    .delete(feedbackEntries)
+    .where(eq(feedbackEntries.id, id))
+    .returning({ id: feedbackEntries.id });
+  return deleted.length > 0;
+}
+
+export async function listAllDocumentsAdmin(filters?: { search?: string }) {
+  const searchTerm = filters?.search?.trim();
+  const whereClause = searchTerm
+    ? or(
+        ilike(documentAnalyses.fileName, `%${searchTerm}%`),
+        ilike(documentAnalyses.summary, `%${searchTerm}%`)
+      )
+    : undefined;
+
+  const rows = await db
+    .select()
+    .from(documentAnalyses)
+    .where(whereClause)
+    .orderBy(desc(documentAnalyses.createdAt), desc(documentAnalyses.id))
+    .limit(60);
+
+  return rows.map((r) => ({
+    id: r.id,
+    fileName: r.fileName,
+    mimeType: r.mimeType,
+    fileSize: r.fileSize,
+    summary: r.summary,
+    structuredData: r.structuredDataJson ? JSON.parse(r.structuredDataJson) : null,
+    createdAt: r.createdAt.toISOString(),
+  }));
+}
+
+export async function deleteDocumentAdmin(id: number): Promise<boolean> {
+  const deleted = await db
+    .delete(documentAnalyses)
+    .where(eq(documentAnalyses.id, id))
+    .returning({ id: documentAnalyses.id });
+  return deleted.length > 0;
+}
+

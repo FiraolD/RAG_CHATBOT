@@ -14,6 +14,7 @@ import {
   Shield,
   FileText,
   FileSpreadsheet,
+  BookOpen,
 } from 'lucide-react';
 import config from '../../config';
 import { getTranslations } from '../../i18n/translations';
@@ -25,16 +26,16 @@ const TOPIC_ICONS = {
   claims: FileText,
 };
 
-function formatRelativeTime(iso) {
+function formatRelativeTime(iso, t) {
   if (!iso) return '';
   const diffMs = Date.now() - new Date(iso).getTime();
   const mins = Math.floor(diffMs / 60000);
-  if (mins < 1) return 'Just now';
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 1) return t.sidebar.justNow;
+  if (mins < 60) return `${mins} ${t.sidebar.minsAgo}`;
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
+  if (hrs < 24) return `${hrs} ${t.sidebar.hrsAgo}`;
   const days = Math.floor(hrs / 24);
-  return `${days}d ago`;
+  return `${days} ${t.sidebar.daysAgo}`;
 }
 
 const Sidebar = ({
@@ -49,9 +50,14 @@ const Sidebar = ({
   currentView,
   onSelectTopic,
   language,
+  enabledPages,
+  supportInfo,
 }) => {
   const [query, setQuery] = useState('');
   const t = getTranslations(language);
+  const supportPhone = supportInfo?.phone || config.support.phone;
+  const supportEmail = supportInfo?.email || config.support.email;
+  const supportHours = supportInfo?.hours || t.sidebar.hours;
 
   const filteredConversations = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -130,51 +136,74 @@ const Sidebar = ({
           </button>
 
           <div className="grid grid-cols-1 gap-1 rounded-lg bg-slate-100 p-1">
-            <button
-              type="button"
-              onClick={() => {
-                onNavigate?.('chat');
-                onClose?.();
-              }}
-              className={`flex items-center justify-start gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition ${
-                currentView === 'chat'
-                  ? 'bg-white text-slate-900 shadow-soft'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
-              {t.sidebar.assistant}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onNavigate?.('quote');
-                onClose?.();
-              }}
-              className={`flex items-center justify-start gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition ${
-                currentView === 'quote'
-                  ? 'bg-white text-slate-900 shadow-soft'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Calculator className="h-3.5 w-3.5" aria-hidden="true" />
-              {t.sidebar.quoteTool}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onNavigate?.('documents');
-                onClose?.();
-              }}
-              className={`flex items-center justify-start gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition ${
-                currentView === 'documents'
-                  ? 'bg-white text-slate-900 shadow-soft'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
-              {t.sidebar.analyzeDocs}
-            </button>
+            {(!enabledPages || enabledPages.chat !== false) && (
+              <button
+                type="button"
+                onClick={() => {
+                  onNavigate?.('chat');
+                  onClose?.();
+                }}
+                className={`flex items-center justify-start gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition ${
+                  currentView === 'chat'
+                    ? 'bg-white text-slate-900 shadow-soft'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                {t.sidebar.assistant}
+              </button>
+            )}
+            {(!enabledPages || enabledPages.quote !== false) && (
+              <button
+                type="button"
+                onClick={() => {
+                  onNavigate?.('quote');
+                  onClose?.();
+                }}
+                className={`flex items-center justify-start gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition ${
+                  currentView === 'quote'
+                    ? 'bg-white text-slate-900 shadow-soft'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Calculator className="h-3.5 w-3.5" aria-hidden="true" />
+                {t.sidebar.quoteTool}
+              </button>
+            )}
+            {(!enabledPages || enabledPages.documents !== false) && (
+              <button
+                type="button"
+                onClick={() => {
+                  onNavigate?.('documents');
+                  onClose?.();
+                }}
+                className={`flex items-center justify-start gap-2 rounded-md px-2.5 py-2 text-xs font-medium whitespace-nowrap transition ${
+                  currentView === 'documents'
+                    ? 'bg-white text-slate-900 shadow-soft'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
+                {t.sidebar.analyzeDocs}
+              </button>
+            )}
+            {(!enabledPages || enabledPages.guide !== false) && (
+              <button
+                type="button"
+                onClick={() => {
+                  onNavigate?.('guide');
+                  onClose?.();
+                }}
+                className={`flex items-center justify-start gap-2 rounded-md px-2.5 py-2 text-xs font-medium whitespace-nowrap transition ${
+                  currentView === 'guide'
+                    ? 'bg-white text-slate-900 shadow-soft'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                {t.sidebar.termsGuide}
+              </button>
+            )}
           </div>
         </div>
 
@@ -231,7 +260,7 @@ const Sidebar = ({
                           {conv.title}
                         </span>
                         <span className="mt-0.5 font-mono text-[10px] tabular-nums text-slate-400">
-                          {msgCount} {t.sidebar.msgs} · {formatRelativeTime(conv.updatedAt)}
+                          {msgCount} {t.sidebar.msgs} · {formatRelativeTime(conv.updatedAt, t)}
                         </span>
                       </button>
                       <button
@@ -240,7 +269,7 @@ const Sidebar = ({
                           e.stopPropagation();
                           onDeleteConversation?.(conv.id);
                         }}
-                        aria-label={`Delete conversation ${conv.title}`}
+                        aria-label={`${t.sidebar.deleteConversation}: ${conv.title}`}
                         className="absolute right-1.5 rounded p-1 text-slate-400 opacity-0 transition hover:bg-red-50 hover:text-red-600 group-hover:opacity-100 focus-visible:opacity-100"
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -282,22 +311,22 @@ const Sidebar = ({
           <p className="font-medium text-slate-700">{t.sidebar.supportTitle}</p>
           <div className="mt-1.5 space-y-1">
             <a
-              href={`tel:${config.support.phone.replace(/[^+\d]/g, '')}`}
+              href={`tel:${supportPhone.replace(/[^+\d]/g, '')}`}
               className="flex items-center gap-1.5 font-mono tabular-nums text-awash-800 hover:underline"
             >
               <Phone className="h-3 w-3 shrink-0" aria-hidden="true" />
-              {config.support.phone}
+              {supportPhone}
             </a>
             <a
-              href={`mailto:${config.support.email}`}
+              href={`mailto:${supportEmail}`}
               className="flex items-center gap-1.5 truncate hover:text-awash-800"
             >
               <Mail className="h-3 w-3 shrink-0" aria-hidden="true" />
-              {config.support.email}
+              {supportEmail}
             </a>
             <p className="flex items-center gap-1.5 text-slate-400">
               <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
-              {t.sidebar.hours}
+              {supportHours}
             </p>
           </div>
         </div>

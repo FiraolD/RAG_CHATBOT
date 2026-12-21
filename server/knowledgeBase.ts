@@ -3,6 +3,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { GoogleGenAI } from '@google/genai';
 import type { StoredMessage } from './store.ts';
+import {
+  listKnowledgeEntries,
+  seedKnowledgeEntriesIfEmpty,
+  type KnowledgeEntryInput,
+} from '../src/db/repository.ts';
+
+export type RetrievalLanguage = 'en' | 'am' | 'om';
 
 export interface KnowledgeDoc {
   id: string;
@@ -15,6 +22,12 @@ export interface KnowledgeDoc {
   sourceLabel: string;
   type: string;
   category: string;
+  questionAm?: string;
+  answerAm?: string;
+  sourceAm?: string;
+  questionOm?: string;
+  answerOm?: string;
+  sourceOm?: string;
   questionTokens: string[];
   keywordTokens: string[];
   metaTokens: string[];
@@ -48,35 +61,39 @@ const STOP_WORDS = new Set([
   'please', 'tell', 'need', 'want', 'get', 'have', 'has', 'if', 'am',
 ]);
 
-/** Bilingual (Amharic + Afan Oromo) and English insurance synonym expansion rules. */
+/** Bilingual (Amharic + Afaan Oromo) and English insurance synonym expansion rules. */
 const QUERY_EXPANSIONS: Array<[RegExp, string]> = [
-  // Amharic & Afan Oromo domain terms
-  [/መኪና|ተሽከርካሪ|konkolaataa/i, 'motor vehicle car comprehensive accident'],
-  [/ሶስተኛ\s*ወገን|sadaffaa/i, 'third party liability compulsory ctp proclamation'],
-  [/ይገባኛል|ጥያቄ|ካሳ|himannaa|beenyaa/i, 'claim claims report file accident settlement'],
+  // Amharic & Afaan Oromo domain terms
+  [/መኪና|ተሽከርካሪ|konkolaataa|bajaajii|mootora/i, 'motor vehicle car comprehensive accident'],
+  [/ሶስተኛ\s*ወገን|የግዴታ|sadaffaa|dirqamaa/i, 'third party liability compulsory ctp proclamation'],
+  [/ሁሉን\s*አቀፍ|guutuu/i, 'comprehensive accidents theft fire natural disasters'],
+  [/ይገባኛል|ጥያቄ|ካሳ|himannaa|beenyaa|kaffaltii\s*beenyaa/i, 'claim claims report file accident settlement'],
   [/ፖሊሲ|ውል|poolisii|waliigaltee/i, 'policy coverage status renewal active'],
-  [/ሁኔታ|haala/i, 'status check active verification'],
-  [/አረቦን|ዋጋ|ክፍያ|kaffaltii|gatii/i, 'premium price cost calculate payment etb'],
-  [/ጤና|ህክምና|ሆስፒታል|fayyaa|yaala|hospitaala/i, 'health medical inpatient outpatient hospital reimbursement'],
-  [/ህይወት|ሕይወት|jireenya/i, 'life term endowment family beneficiary protection'],
-  [/ንብረት|ቤት|እሳት|qabeenya|mana|ibidda/i, 'property home fire lightning flood commercial asset'],
-  [/ጉዞ|ቪዛ|imala|viizaa/i, 'travel trip schengen baggage evacuation'],
-  [/ቅርንጫፍ|አድራሻ|ስልክ|damee|teessoo|bilbila/i, 'branch location address contact phone support churchill'],
-  [/ሰነድ|ማስረጃ|ሊብሬ|ፖሊስ|sanada|ragaa|poolisii/i, 'documents required police report libre license'],
-  [/ጊዜ|መቼ|ሰዓት|yeroo|sa'aatii/i, 'settlement time duration hours process waiting'],
-  [/እድሳት|ማደስ|haaromsa|haaromsuu/i, 'renewal renew expiry ncd discount'],
-  [/ስረዛ|መሰረዝ|ተመላሽ|haquu|deebii/i, 'cancel cancellation refund pro rata'],
-  [/ማሻሻያ|ለውጥ|jijjiirama/i, 'endorsement modify update change'],
-  [/ጭነት|መርከብ|ጉምሩክ|fe'umsa|doonii/i, 'marine cargo import export transit djibouti'],
-  [/ግንባታ|ማሽን|ፋብሪካ|ijaarsa|maashinii/i, 'engineering construction contractors machinery'],
-  [/ዋስትና|ቦንድ|ጨረታ|wabii|caalbaasii/i, 'bond bid performance guarantee fidelity'],
-  [/ቅሬታ|komii/i, 'complaint escalate dispute manager nbe'],
+  [/ሁኔታ|አረጋግጥ|ማረጋገጥ|haala|sakatta|mirkaneess/i, 'status check active verification'],
+  [/አረቦን|ዋጋ|ክፍያ|ብር|kaffaltii|gatii|qarshii/i, 'premium price cost calculate payment etb'],
+  [/ጤና|ህክምና|ሕክምና|ሆስፒታል|በሽታ|ሕመም|ጥርስ|ዓይን|ወሊድ|ላቦራቶሪ|መድኃኒት|fayyaa|yaala|hospitaala|dhukkub|dhibee|ilkaan|ijaa|da['ʼ]?ums|laaboraatoorii|qoricha|dawaa/i, 'health medical inpatient outpatient hospital reimbursement pre existing dental optical maternity laboratory'],
+  [/ህይወት|ሕይወት|ሞት|ተጠቃሚ|ወራሽ|jireenya|du['ʼ]?a|dhaaltuu|fayyadamaa/i, 'life term endowment family beneficiary protection death'],
+  [/ንብረት|ቤት|እሳት|መጋዘን|qabeenya|mana|ibidda|kuusaa/i, 'property home fire lightning flood commercial asset warehouse'],
+  [/ጉዞ|ቪዛ|ሻንጣ|በረራ|imala|viizaa|boorsaa|balallii/i, 'travel trip schengen baggage evacuation'],
+  [/ቅርንጫፍ|አድራሻ|ስልክ|መስሪያ\s*ቤት|መሥሪያ\s*ቤት|damee|teessoo|bilbila|waajjira/i, 'branch location address contact phone support churchill addis ababa'],
+  [/ሰነድ|ማስረጃ|ሊብሬ|ፖሊስ|መንጃ\s*ፈቃድ|sanada|ragaa|liibree|eyyama|hayyama|poolisii\s*tiraafikaa/i, 'documents required police report libre license'],
+  [/ጊዜ|መቼ|ሰዓት|ቀናት|yeroo|sa['ʼ]?aatii|guyyoota|yoom/i, 'settlement time duration hours process working days waiting period'],
+  [/እድሳት|ማደስ|ቅናሽ|haaromsa|haaromsuu|hir['ʼ]?ifama/i, 'renewal renew expiry ncd no claim discount'],
+  [/ስረዛ|መሰረዝ|ተመላሽ|haquu|deebii\s*maallaqaa/i, 'cancel cancellation refund pro rata'],
+  [/ማሻሻያ|ለውጥ|fooyya['ʼ]?iinsa|fooyyess|jijjiirama/i, 'endorsement modify update change'],
+  [/ተቀናሽ|qooda\s*hir['ʼ]?ifamaa/i, 'excess deductible own damage'],
+  [/ጭነት|መርከብ|ጉምሩክ|fe['ʼ]?umsa|doonii|gomruka/i, 'marine cargo import export transit djibouti'],
+  [/ግንባታ|ማሽን|ፋብሪካ|ijaarsa|maashinii|warshaa/i, 'engineering construction contractors machinery'],
+  [/ዋስትና|ቦንድ|ጨረታ|wabii|boondii|caalbaasii/i, 'bond bid performance guarantee fidelity'],
+  [/ቅሬታ|አቤቱታ|komii|iyyannoo/i, 'complaint escalate dispute manager nbe'],
+  [/ስርቆት|hanna|hatamuu/i, 'theft vandalism burglary'],
+  [/ግብርና|ሰብል|እንስሳት|ከብት|qonnaa|beeylada|midhaan|loon/i, 'agricultural livestock crop weather index'],
   [/ኢንሹራንስ|መድን|inshuraansii/i, 'policy coverage'],
   // English synonym normalization
   [/\b(car|auto|automobile|truck|bus|taxi|driver|collision|crash)\b/i, 'motor vehicle accident'],
   [/\b(deductible|co-pay|contribution)\b/i, 'excess deductible'],
   [/\b(no claim bonus|ncb|claim free|discount)\b/i, 'no claim discount ncd renewal'],
-  [/\b(hospital|clinic|doctor|surgery|medicine|pharmacy|sick|maternity)\b/i, 'health medical inpatient outpatient'],
+  [/\b(hospital|clinic|doctor|surgery|medicine|pharmacy|sick|maternity|dental|optical)\b/i, 'health medical inpatient outpatient'],
   [/\b(shipment|freight|import|export|container|sea|port)\b/i, 'marine cargo transit'],
   [/\b(schengen|flight|airline|trip|baggage|luggage|visa)\b/i, 'travel'],
   [/\b(factory|machinery|contractor|building site|civil works)\b/i, 'engineering construction'],
@@ -88,7 +105,7 @@ const QUERY_EXPANSIONS: Array<[RegExp, string]> = [
 ];
 
 const FOLLOW_UP_PATTERN =
-  /^(\s*(what|how|when|where|can|does|is|are|and|also|what about|how about)\b.*\b(it|that|this|they|them|those|one)\b|.{1,35}$)|(\b(እሱ|ይህ|እነሱ|ስንት|መቼ|kun|kana|isa|meeqa|yoom)\b)/i;
+  /^(\s*(what|how|when|where|can|does|is|are|and|also|what about|how about)\b.*\b(it|that|this|they|them|those|one)\b|.{1,35}$)|(እሱ|ይህ|እነሱ|ስንት|መቼ|ስለዚህ|በተጨማሪ|kun|kana|isa|meeqa|yoom|dabalataan)/i;
 
 function expandQuery(query: string): string {
   const extras: string[] = [];
@@ -118,7 +135,8 @@ export function buildContextualQuery(query: string, history: StoredMessage[] = [
 function tokenize(text: string): string[] {
   return text
     .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/['ʼ]/g, '')
+    .replace(/[^\u1200-\u137Fa-z0-9\s]/g, ' ')
     .split(/\s+/)
     .filter((t) => t.length > 1 && !STOP_WORDS.has(t));
 }
@@ -243,6 +261,26 @@ class KnowledgeBase {
       return;
     }
 
+    let translationsMap: Record<
+      string,
+      {
+        source_am?: string;
+        source_om?: string;
+        question_am?: string;
+        answer_am?: string;
+        question_om?: string;
+        answer_om?: string;
+      }
+    > = {};
+    const translationsPath = path.join(dataDir, 'knowledge_translations.json');
+    if (fs.existsSync(translationsPath)) {
+      try {
+        translationsMap = JSON.parse(fs.readFileSync(translationsPath, 'utf-8'));
+      } catch (err) {
+        console.warn('Could not parse knowledge_translations.json:', err);
+      }
+    }
+
     const files = fs
       .readdirSync(dataDir)
       .filter((name) => name.endsWith('.csv'))
@@ -261,6 +299,7 @@ class KnowledgeBase {
         const dept = row.department || row.type || 'General Insurance';
         const category = row.category || 'Coverage & Policy';
         const keywords = row.keywords || '';
+        const tr = translationsMap[question];
 
         const parts: string[] = [];
         if (question) parts.push(`Question: ${question}`);
@@ -275,10 +314,10 @@ class KnowledgeBase {
           .digest('hex')
           .slice(0, 24);
 
-        const questionTokens = tokenize(question);
+        const questionTokens = tokenize(`${question} ${tr?.question_am || ''} ${tr?.question_om || ''}`);
         const keywordTokens = tokenize(keywords);
-        const metaTokens = tokenize(`${dept} ${category}`);
-        const answerTokens = tokenize(answer);
+        const metaTokens = tokenize(`${dept} ${category} ${tr?.source_am || ''} ${tr?.source_om || ''}`);
+        const answerTokens = tokenize(`${answer} ${tr?.answer_am || ''} ${tr?.answer_om || ''}`);
         const combinedTokens = [
           ...questionTokens,
           ...keywordTokens,
@@ -300,6 +339,12 @@ class KnowledgeBase {
           sourceLabel,
           type: dept,
           category,
+          questionAm: tr?.question_am,
+          answerAm: tr?.answer_am,
+          sourceAm: tr?.source_am,
+          questionOm: tr?.question_om,
+          answerOm: tr?.answer_om,
+          sourceOm: tr?.source_om,
           questionTokens,
           keywordTokens,
           metaTokens,
@@ -311,6 +356,10 @@ class KnowledgeBase {
       }
     }
 
+    this.rebuildIndex(loadedDocs);
+  }
+
+  private rebuildIndex(loadedDocs: KnowledgeDoc[]): void {
     this.docs = loadedDocs;
     this.docFreq.clear();
     let totalTokens = 0;
@@ -326,6 +375,131 @@ class KnowledgeBase {
     this.loaded = true;
     this.embeddingsReady = false;
     this.loadCachedEmbeddings();
+  }
+
+  async syncWithDatabase(dataDir: string): Promise<void> {
+    if (!process.env['SQL_HOST']) return;
+    try {
+      if (!this.loaded) {
+        this.load(dataDir);
+      }
+      const seeds: KnowledgeEntryInput[] = this.docs.map((d, idx) => ({
+        slug: `kb-${idx + 1}-${crypto
+          .createHash('md5')
+          .update(d.question || d.id)
+          .digest('hex')
+          .slice(0, 8)}`,
+        department: d.type,
+        category: d.category,
+        keywords: d.keywords,
+        questionEn: d.question,
+        answerEn: d.answer,
+        questionAm: d.questionAm || '',
+        answerAm: d.answerAm || '',
+        questionOm: d.questionOm || '',
+        answerOm: d.answerOm || '',
+        status: 'published',
+        owner: 'Knowledge Desk',
+        updatedBy: 'system-seed',
+      }));
+      await seedKnowledgeEntriesIfEmpty(seeds);
+      await this.reloadFromDatabase();
+    } catch (err) {
+      console.warn(
+        'KnowledgeBase DB sync skipped (using disk CSV):',
+        err instanceof Error ? err.message : err
+      );
+    }
+  }
+
+  async reloadFromDatabase(): Promise<number> {
+    if (!process.env['SQL_HOST']) return this.docs.length;
+    const rows = await listKnowledgeEntries({ status: 'published' });
+    if (!rows.length) {
+      this.rebuildIndex([]);
+      return 0;
+    }
+
+    const loadedDocs: KnowledgeDoc[] = rows.map((row) => {
+      const dept = row.department || 'General Insurance';
+      const category = row.category || 'Coverage & Policy';
+      const keywords = row.keywords || '';
+      const parts: string[] = [];
+      if (row.questionEn) parts.push(`Question: ${row.questionEn}`);
+      if (row.answerEn) parts.push(`Answer: ${row.answerEn}`);
+      if (keywords) parts.push(`Keywords: ${keywords}`);
+
+      const text = parts.join('\n');
+      const embedText = `[${dept} - ${category}]\n${text}`;
+      const id = crypto
+        .createHash('sha256')
+        .update(`${EMBEDDING_MODEL}|${embedText}`)
+        .digest('hex')
+        .slice(0, 24);
+
+      const questionTokens = tokenize(
+        `${row.questionEn} ${row.questionAm || ''} ${row.questionOm || ''}`
+      );
+      const keywordTokens = tokenize(keywords);
+      const metaTokens = tokenize(`${dept} ${category}`);
+      const answerTokens = tokenize(
+        `${row.answerEn} ${row.answerAm || ''} ${row.answerOm || ''}`
+      );
+      const combinedTokens = [
+        ...questionTokens,
+        ...keywordTokens,
+        ...metaTokens,
+        ...answerTokens,
+      ];
+
+      const sourceLabel =
+        dept && category && dept !== category ? `${dept} · ${category}` : dept;
+
+      return {
+        id,
+        question: row.questionEn,
+        answer: row.answerEn,
+        keywords,
+        text,
+        embedText,
+        sourceFile: `db:${row.slug}`,
+        sourceLabel,
+        type: dept,
+        category,
+        questionAm: row.questionAm || undefined,
+        answerAm: row.answerAm || undefined,
+        sourceAm: sourceLabel,
+        questionOm: row.questionOm || undefined,
+        answerOm: row.answerOm || undefined,
+        sourceOm: sourceLabel,
+        questionTokens,
+        keywordTokens,
+        metaTokens,
+        answerTokens,
+        allTokens: new Set(combinedTokens),
+        bigrams: makeBigrams([...questionTokens, ...answerTokens]),
+        docLength: Math.max(1, combinedTokens.length),
+      };
+    });
+
+    this.rebuildIndex(loadedDocs);
+    return loadedDocs.length;
+  }
+
+  async forceReindexEmbeddings(): Promise<{
+    doc_count: number;
+    bm25_ready: boolean;
+    semantic_embeddings_ready: boolean;
+    embedded_count: number;
+  }> {
+    this.docEmbeddings.clear();
+    this.queryEmbeddingCache.clear();
+    this.embeddingsReady = false;
+    if (process.env['SQL_HOST']) {
+      await this.reloadFromDatabase();
+    }
+    await this.initEmbeddings();
+    return this.getStats();
   }
 
   private loadCachedEmbeddings(): void {
@@ -510,6 +684,28 @@ class KnowledgeBase {
     });
   }
 
+  private formatDocForLanguage(
+    doc: KnowledgeDoc,
+    language: RetrievalLanguage
+  ): { source: string; text: string } {
+    if (language === 'am' && doc.questionAm && doc.answerAm) {
+      return {
+        source: doc.sourceAm || doc.sourceLabel,
+        text: `ጥያቄ: ${doc.questionAm}\nመልስ: ${doc.answerAm}`,
+      };
+    }
+    if (language === 'om' && doc.questionOm && doc.answerOm) {
+      return {
+        source: doc.sourceOm || doc.sourceLabel,
+        text: `Gaaffii: ${doc.questionOm}\nDeebii: ${doc.answerOm}`,
+      };
+    }
+    return {
+      source: doc.sourceLabel,
+      text: doc.text,
+    };
+  }
+
   private finalizeRanking(
     candidates: Array<{
       doc: KnowledgeDoc;
@@ -520,7 +716,8 @@ class KnowledgeBase {
       displayScore: number;
     }>,
     topK: number,
-    mode: 'hybrid' | 'lexical'
+    mode: 'hybrid' | 'lexical',
+    language: RetrievalLanguage = 'en'
   ): RetrievalResult {
     const selected: typeof candidates = [];
     for (const candidate of candidates) {
@@ -542,24 +739,27 @@ class KnowledgeBase {
       topScore >= 0.72 ? 'high' : topScore >= 0.48 ? 'medium' : 'low';
 
     const context = selected
-      .map(
-        (item, idx) =>
-          `[Source #${idx + 1} | ${item.doc.sourceLabel} | Match: ${Math.round(item.displayScore * 100)}%]\n${item.doc.text}`
-      )
+      .map((item, idx) => {
+        const localized = this.formatDocForLanguage(item.doc, language);
+        return `[Source #${idx + 1} | ${localized.source} | Match: ${Math.round(item.displayScore * 100)}%]\n${localized.text}`;
+      })
       .join('\n\n');
 
-    const sources: RetrievalSource[] = selected.slice(0, 3).map((item) => ({
-      text: item.doc.text.slice(0, 320),
-      score: Math.round(item.displayScore * 10000) / 10000,
-      source: item.doc.sourceLabel,
-      category: item.doc.category,
-    }));
+    const sources: RetrievalSource[] = selected.slice(0, 3).map((item) => {
+      const localized = this.formatDocForLanguage(item.doc, language);
+      return {
+        text: localized.text.slice(0, 320),
+        score: Math.round(item.displayScore * 10000) / 10000,
+        source: localized.source,
+        category: item.doc.category,
+      };
+    });
 
     return { context, sources, confidence, mode };
   }
 
   /** Synchronous lexical retrieval (BM25+ with field weights & bigrams). */
-  retrieve(query: string, topK = 5): RetrievalResult {
+  retrieve(query: string, topK = 5, language: RetrievalLanguage = 'en'): RetrievalResult {
     if (!this.docs.length) {
       return { context: '', sources: [], confidence: 'low', mode: 'lexical' };
     }
@@ -582,14 +782,15 @@ class KnowledgeBase {
         };
       });
 
-    return this.finalizeRanking(lexical, topK, 'lexical');
+    return this.finalizeRanking(lexical, topK, 'lexical', language);
   }
 
   /** Hybrid retrieval: combines gemini-embedding-2 cosine similarity + field-weighted BM25+ via RRF. */
   async retrieveHybrid(
     query: string,
     history: StoredMessage[] = [],
-    topK = 5
+    topK = 5,
+    language: RetrievalLanguage = 'en'
   ): Promise<RetrievalResult> {
     if (!this.docs.length) {
       return { context: '', sources: [], confidence: 'low', mode: 'lexical' };
@@ -605,7 +806,7 @@ class KnowledgeBase {
     const queryVec = await this.embedQuery(effectiveQuery);
 
     if (!queryVec || !this.embeddingsReady) {
-      return this.retrieve(effectiveQuery, topK);
+      return this.retrieve(effectiveQuery, topK, language);
     }
 
     const lexicalRanked = [...lexicalScored]
@@ -665,7 +866,7 @@ class KnowledgeBase {
     });
 
     fused.sort((a, b) => b.fusedScore - a.fusedScore);
-    return this.finalizeRanking(fused, topK, 'hybrid');
+    return this.finalizeRanking(fused, topK, 'hybrid', language);
   }
 }
 

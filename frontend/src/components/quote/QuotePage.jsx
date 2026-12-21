@@ -14,23 +14,18 @@ import { chatAPI } from '../../services/api';
 import { getTranslations } from '../../i18n/translations';
 
 const PRODUCTS = [
-  { id: 'motor', name: 'Motor', icon: Car, color: 'bg-blue-50 text-blue-700 border-blue-200' },
-  { id: 'life', name: 'Life', icon: Heart, color: 'bg-rose-50 text-rose-700 border-rose-200' },
-  { id: 'health', name: 'Health', icon: Stethoscope, color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  { id: 'property', name: 'Property', icon: Home, color: 'bg-amber-50 text-amber-700 border-amber-200' },
-  { id: 'travel', name: 'Travel', icon: Plane, color: 'bg-violet-50 text-violet-700 border-violet-200' },
+  { id: 'motor', icon: Car, color: 'bg-blue-50 text-blue-700 border-blue-200' },
+  { id: 'life', icon: Heart, color: 'bg-rose-50 text-rose-700 border-rose-200' },
+  { id: 'health', icon: Stethoscope, color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  { id: 'property', icon: Home, color: 'bg-amber-50 text-amber-700 border-amber-200' },
+  { id: 'travel', icon: Plane, color: 'bg-violet-50 text-violet-700 border-violet-200' },
 ];
 
-/**
- * Full-page conversational quote flow.
- *
- * Flow:
- *   1. Product selection (chips)
- *   2. Questions asked one at a time (chat-like)
- *   3. Quote summary card
- */
-const QuotePage = ({ onBack, language = 'en' }) => {
+const QuotePage = ({ onBack, language = 'en', enabledProducts }) => {
   const t = getTranslations(language);
+  const visibleProducts = PRODUCTS.filter((p) =>
+    enabledProducts ? enabledProducts[p.id] !== false : true
+  );
   const [step, setStep] = useState('select'); // select | questions | loading | quote | error
   const [flow, setFlow] = useState(null);
   const [questionIndex, setQuestionIndex] = useState(0);
@@ -41,14 +36,12 @@ const QuotePage = ({ onBack, language = 'en' }) => {
   const scrollRef = useRef(null);
   const quoteRef = useRef(null);
 
-  // Auto-scroll chat during questions
   useEffect(() => {
     if (step !== 'quote') {
       scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
     }
   }, [chatHistory, step]);
 
-  // Scroll quote summary into view when it appears
   useEffect(() => {
     if (step === 'quote' && quoteRef.current) {
       setTimeout(() => {
@@ -57,29 +50,37 @@ const QuotePage = ({ onBack, language = 'en' }) => {
     }
   }, [step]);
 
-  const selectProduct = useCallback(async (productId) => {
-    try {
-      setError(null);
-      setStep('loading');
-      const flowData = await chatAPI.quote.start(productId);
-      setFlow(flowData);
-      setStep('questions');
-      setChatHistory([
-        {
-          role: 'bot',
-          text: `Great choice! Let me ask you a few questions about ${flowData.name}.`,
-        },
-        { role: 'bot', text: flowData.questions[0].text, questionId: flowData.questions[0].id },
-      ]);
-    } catch (err) {
-      setError('Could not load the quote form. Please try again.');
-      setStep('error');
-    }
-  }, []);
+  const selectProduct = useCallback(
+    async (productId) => {
+      try {
+        setError(null);
+        setStep('loading');
+        const flowData = await chatAPI.quote.start(productId, language);
+        setFlow(flowData);
+        setQuestionIndex(0);
+        setAnswers({});
+        setStep('questions');
+        const productName = flowData.localized_name || flowData.name;
+        const firstQuestionText =
+          flowData.questions[0].localized_text || flowData.questions[0].text;
+        setChatHistory([
+          {
+            role: 'bot',
+            text: `${t.quote.introMessage} ${productName}.`,
+          },
+          { role: 'bot', text: firstQuestionText, questionId: flowData.questions[0].id },
+        ]);
+      } catch {
+        setError(t.quote.loadError);
+        setStep('error');
+      }
+    },
+    [language, t]
+  );
 
   const answerQuestion = useCallback(
-    async (questionId, answer) => {
-      const newAnswers = { ...answers, [questionId]: answer };
+    async (questionId, rawValue, displayLabel) => {
+      const newAnswers = { ...answers, [questionId]: rawValue };
       setAnswers(newAnswers);
 
       const nextIndex = questionIndex + 1;
@@ -87,39 +88,48 @@ const QuotePage = ({ onBack, language = 'en' }) => {
 
       setChatHistory((prev) => [
         ...prev,
-        { role: 'user', text: answer },
+        { role: 'user', text: displayLabel || rawValue },
       ]);
 
       if (nextQuestion) {
         setQuestionIndex(nextIndex);
         setChatHistory((prev) => [
           ...prev,
-          { role: 'bot', text: nextQuestion.text, questionId: nextQuestion.id },
+          {
+            role: 'bot',
+            text: nextQuestion.localized_text || nextQuestion.text,
+            questionId: nextQuestion.id,
+          },
         ]);
       } else {
         setStep('loading');
         try {
-          const result = await chatAPI.quote.calculate(flow.flow_id, newAnswers);
+          const result = await chatAPI.quote.calculate(flow.flow_id, newAnswers, language);
           setQuote(result);
           setChatHistory((prev) => [
             ...prev,
-            { role: 'bot', text: 'Here is your quick quote!' },
+            { role: 'bot', text: t.quote.readyMessage },
           ]);
           setStep('quote');
-        } catch (err) {
-          setError('Could not calculate your quote. Please try again.');
+        } catch {
+          setError(t.quote.calcError);
           setStep('error');
         }
       }
     },
-    [answers, flow, questionIndex]
+    [answers, flow, language, questionIndex, t]
   );
 
   const goBack = useCallback(() => {
     if (step === 'quote' || step === 'error') {
-      setStep('questions');
-      setQuestionIndex(flow.questions.length - 1);
-      setChatHistory((prev) => prev.slice(0, -1));
+      if (flow?.questions?.length) {
+        setStep('questions');
+        setQuestionIndex(flow.questions.length - 1);
+        setChatHistory((prev) => prev.slice(0, -1));
+      } else {
+        setStep('select');
+        setChatHistory([]);
+      }
       return;
     }
     if (step === 'questions') {
@@ -159,29 +169,37 @@ const QuotePage = ({ onBack, language = 'en' }) => {
         {step === 'select' && (
           <div className="mx-auto flex max-w-2xl flex-col items-center gap-6 py-8 animate-fade-in">
             <Sparkles className="h-12 w-12 text-awash-500" aria-hidden="true" />
-            <h3 className="text-xl font-semibold text-slate-900 sm:text-2xl">
+            <h3 className="text-center text-xl font-semibold text-slate-900 sm:text-2xl">
               {t.quote.title}
             </h3>
             <p className="max-w-md text-center text-sm leading-relaxed text-slate-500">
               {t.quote.subtitle}
             </p>
-            <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-              {PRODUCTS.map((product) => {
-                const Icon = product.icon;
-                return (
-                  <button
-                    key={product.id}
-                    type="button"
-                    onClick={() => selectProduct(product.id)}
-                    className={`flex flex-col items-center gap-3 rounded-2xl border px-4 py-6 text-sm font-medium transition hover:-translate-y-0.5 hover:shadow-card active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 ${product.color}`}
-                  >
-                    <Icon className="h-10 w-10" aria-hidden="true" />
-                    <span className="text-base">{product.name}</span>
-                    <span className="text-xs opacity-70">{t.quote.insuranceLabel}</span>
-                  </button>
-                );
-              })}
-            </div>
+            {visibleProducts.length === 0 ? (
+              <div className="rounded-xl border border-slate-200 bg-white px-6 py-8 text-center text-sm text-slate-600">
+                No quote products are currently published. Please ask the assistant in chat for help.
+              </div>
+            ) : (
+              <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                {visibleProducts.map((product) => {
+                  const Icon = product.icon;
+                  return (
+                    <button
+                      key={product.id}
+                      type="button"
+                      onClick={() => selectProduct(product.id)}
+                      className={`flex flex-col items-center gap-3 rounded-2xl border px-4 py-6 text-sm font-medium transition hover:-translate-y-0.5 hover:shadow-card active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 ${product.color}`}
+                    >
+                      <Icon className="h-10 w-10" aria-hidden="true" />
+                      <span className="text-center text-base">
+                        {t.quote.products[product.id] || product.id}
+                      </span>
+                      <span className="text-xs opacity-70">{t.quote.insuranceLabel}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 
@@ -224,15 +242,24 @@ const QuotePage = ({ onBack, language = 'en' }) => {
               <QuestionInput
                 question={flow.questions[questionIndex]}
                 placeholder={t.quote.typeAnswer}
-                onAnswer={(answer) =>
-                  answerQuestion(flow.questions[questionIndex].id, answer)
+                onAnswer={(value, label) =>
+                  answerQuestion(flow.questions[questionIndex].id, value, label)
                 }
               />
             )}
 
             {step === 'quote' && quote && (
               <div ref={quoteRef}>
-                <QuoteSummary quote={quote} onBack={onBack} t={t} />
+                <QuoteSummary
+                  quote={quote}
+                  onBack={() => {
+                    setStep('select');
+                    setFlow(null);
+                    setQuote(null);
+                    setChatHistory([]);
+                  }}
+                  t={t}
+                />
               </div>
             )}
 
@@ -260,7 +287,7 @@ const QuotePage = ({ onBack, language = 'en' }) => {
             </button>
             <p className="text-xs text-slate-400">
               {step === 'questions' && flow
-                ? `Question ${questionIndex + 1} of ${flow.questions.length}`
+                ? `${t.quote.questionProgress} ${questionIndex + 1} ${t.quote.of} ${flow.questions.length}`
                 : ''}
             </p>
           </div>
@@ -274,17 +301,21 @@ const QuotePage = ({ onBack, language = 'en' }) => {
 const QuestionInput = ({ question, onAnswer, placeholder = 'Type your answer...' }) => {
   const [textValue, setTextValue] = useState('');
 
-  if (question.type === 'choice' && question.options?.length) {
+  const optionItems = question.localized_options?.length
+    ? question.localized_options
+    : (question.options || []).map((opt) => ({ value: opt, label: opt }));
+
+  if (question.type === 'choice' && optionItems.length) {
     return (
       <div className="flex flex-wrap gap-2 pt-2 animate-message-in">
-        {question.options.map((option) => (
+        {optionItems.map((opt) => (
           <button
-            key={option}
+            key={opt.value}
             type="button"
-            onClick={() => onAnswer(option)}
+            onClick={() => onAnswer(opt.value, opt.label)}
             className="rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-600 shadow-soft transition hover:-translate-y-0.5 hover:border-awash-300 hover:text-awash-700 hover:shadow-card active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
           >
-            {option}
+            {opt.label}
           </button>
         ))}
       </div>
@@ -297,7 +328,7 @@ const QuestionInput = ({ question, onAnswer, placeholder = 'Type your answer...'
         e.preventDefault();
         const trimmed = textValue.trim();
         if (trimmed) {
-          onAnswer(trimmed);
+          onAnswer(trimmed, trimmed);
           setTextValue('');
         }
       }}
@@ -327,16 +358,21 @@ const QuoteSummary = ({ quote, onBack, t }) => {
 
   return (
     <div className="mt-3 rounded-2xl border border-awash-200 bg-gradient-to-br from-awash-50 to-white p-5 animate-message-in shadow-card">
-      <div className="mb-3 flex items-center gap-2">
-        <Sparkles className="h-2 w-2 text-awash-600" aria-hidden="true" />
-        <h3 className="text-base font-semibold text-slate-900">{t.quote.yourQuote}</h3>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Sparkles className="h-4 w-4 text-awash-600" aria-hidden="true" />
+          <h3 className="text-base font-semibold text-slate-900">{t.quote.yourQuote}</h3>
+        </div>
+        <span className="rounded-full bg-awash-100 px-2.5 py-0.5 text-xs font-medium text-awash-800">
+          {quote.localized_product_name || quote.product_name}
+        </span>
       </div>
 
       <div className="mb-4 space-y-1.5 text-sm text-slate-600">
         {Object.entries(quote.answers).map(([key, value]) => (
           <div key={key} className="flex justify-between gap-4">
-            <span className="capitalize text-slate-500">
-              {key.replace(/_/g, ' ')}:
+            <span className="text-slate-500">
+              {t.quote.fieldLabels?.[key] || key.replace(/_/g, ' ')}:
             </span>
             <span className="font-medium text-slate-700 text-right">{value}</span>
           </div>
@@ -370,12 +406,12 @@ const QuoteSummary = ({ quote, onBack, t }) => {
       </div>
 
       <p className="mt-4 text-center text-xs text-slate-400">
-        {t.quote.disclaimer}
+        {quote.disclaimer || t.quote.disclaimer}
       </p>
 
       <div className="mt-4 flex flex-col gap-2 sm:flex-row">
         <a
-          href="/contact-us"
+          href="tel:+251116185000"
           className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-awash-700 px-4 py-3 text-sm font-medium text-white transition hover:bg-awash-800 active:scale-[0.97]"
         >
           {t.quote.contactProceed}

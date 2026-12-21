@@ -1,13 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Send, Square, ListPlus, Calculator, Paperclip } from 'lucide-react';
+import { Send, Square, ListPlus, Calculator, Paperclip, Mic, MicOff } from 'lucide-react';
 import { getTranslations } from '../../i18n/translations';
 
 const MAX_LENGTH = 4000;
 const COUNTER_THRESHOLD = 3200;
 
+const SPEECH_LANG_MAP = {
+  en: 'en-US',
+  am: 'am-ET',
+  om: 'om-ET',
+};
+
 /**
- * Enterprise auto-growing message composer with localized prompt templates,
- * quick quote & document analysis shortcuts, stop streaming button, and keyboard shortcuts.
+ * Enterprise auto-growing message composer with localized guided prompt templates,
+ * optional browser voice dictation, quick quote & document scan shortcuts, and stop streaming.
  */
 const Composer = ({
   onSend,
@@ -21,9 +27,15 @@ const Composer = ({
 }) => {
   const [value, setValue] = useState('');
   const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [listening, setListening] = useState(false);
   const textareaRef = useRef(null);
   const menuRef = useRef(null);
+  const recognitionRef = useRef(null);
   const t = getTranslations(language);
+
+  const speechSupported =
+    typeof window !== 'undefined' &&
+    Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
 
   useEffect(() => {
     if (draftText) {
@@ -50,6 +62,54 @@ const Composer = ({
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [templatesOpen]);
+
+  useEffect(() => {
+    return () => {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // Ignore cleanup stop errors
+      }
+    };
+  }, []);
+
+  const toggleVoice = () => {
+    if (!speechSupported) return;
+    if (listening) {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // Ignore
+      }
+      setListening(false);
+      return;
+    }
+
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) return;
+
+    const recognition = new SpeechRec();
+    recognition.lang = SPEECH_LANG_MAP[language] || 'en-US';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onresult = (event) => {
+      const transcript = event.results?.[0]?.[0]?.transcript?.trim();
+      if (transcript) {
+        setValue((prev) => (prev ? `${prev.trim()} ${transcript}` : transcript));
+      }
+    };
+    recognition.onerror = () => setListening(false);
+    recognition.onend = () => setListening(false);
+
+    recognitionRef.current = recognition;
+    setListening(true);
+    try {
+      recognition.start();
+    } catch {
+      setListening(false);
+    }
+  };
 
   const submit = () => {
     const trimmed = value.trim();
@@ -112,7 +172,7 @@ const Composer = ({
                   type="button"
                   onClick={() => setTemplatesOpen((prev) => !prev)}
                   aria-expanded={templatesOpen}
-                  className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
+                  className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-slate-600 whitespace-nowrap transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
                 >
                   <ListPlus className="h-3.5 w-3.5 text-awash-700" aria-hidden="true" />
                   <span>{t.composer.templates}</span>
@@ -150,7 +210,7 @@ const Composer = ({
                 <button
                   type="button"
                   onClick={onOpenQuote}
-                  className="hidden items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-100 hover:text-awash-800 sm:flex focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
+                  className="hidden h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-slate-600 whitespace-nowrap transition hover:bg-slate-100 hover:text-awash-800 sm:flex focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
                 >
                   <Calculator className="h-3.5 w-3.5 text-awash-700" aria-hidden="true" />
                   <span>{t.composer.estimateQuote}</span>
@@ -161,7 +221,7 @@ const Composer = ({
                 <button
                   type="button"
                   onClick={onOpenDocuments}
-                  className="hidden items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-100 hover:text-awash-800 md:flex focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
+                  className="hidden h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-slate-600 whitespace-nowrap transition hover:bg-slate-100 hover:text-awash-800 md:flex focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
                 >
                   <Paperclip className="h-3.5 w-3.5 text-awash-700" aria-hidden="true" />
                   <span>{t.composer.analyzeFile}</span>
@@ -169,7 +229,7 @@ const Composer = ({
               )}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               {showCounter && (
                 <span
                   className={`font-mono text-[11px] tabular-nums ${
@@ -179,6 +239,26 @@ const Composer = ({
                 >
                   {value.length.toLocaleString()}/{MAX_LENGTH.toLocaleString()}
                 </span>
+              )}
+
+              {speechSupported && !disabled && (
+                <button
+                  type="button"
+                  onClick={toggleVoice}
+                  aria-label={listening ? t.composer.voiceStop : t.composer.voiceStart}
+                  title={listening ? t.composer.voiceStop : t.composer.voiceStart}
+                  className={`flex h-8 w-8 items-center justify-center rounded-lg border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 ${
+                    listening
+                      ? 'border-red-300 bg-red-50 text-red-600'
+                      : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+                  }`}
+                >
+                  {listening ? (
+                    <MicOff className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <Mic className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                </button>
               )}
 
               {disabled ? (

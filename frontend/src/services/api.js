@@ -255,18 +255,26 @@ export const chatAPI = {
 
   /** Quote engine: start a flow and calculate premiums. */
   quote: {
-    start: async (flowId) => {
-      const response = await api.post('/quote/start', { flow_id: flowId });
+    start: async (flowId, language = 'en') => {
+      const response = await api.post('/quote/start', { flow_id: flowId, language });
       return response.data;
     },
-    calculate: async (flowId, answers) => {
+    calculate: async (flowId, answers, language = 'en') => {
       const response = await api.post('/quote/calculate', {
         flow_id: flowId,
         answers,
+        language,
       });
       return response.data;
     },
   },
+
+  /** Runtime public portal configuration controlled from /admin. */
+  publicConfig: async () => {
+    const response = await api.get('/public/config');
+    return response.data;
+  },
 };
 
 export default api;
+

@@ -1,0 +1,322 @@
+{
+  "How do I file a claim?": {
+    "source_am": "የይገባኛል ጥያቄ ሂደት",
+    "source_om": "Adeemsa Gaaffii Beenyaa",
+    "question_am": "የይገባኛል ጥያቄ እንዴት ማቅረብ እችላለሁ?",
+    "answer_am": "አደጋው በደረሰ በ24 ሰዓት ውስጥ +251-11-6185000 ላይ ይደውሉ፣ የይገባኛል ጥያቄ ቅጹን ይሙሉ፣ አስፈላጊ ሰነዶችን ያያይዙ፣ የተሽከርካሪ/ንብረት ምርመራ ቀጠሮ ያስይዙ፤ የጸደቁ ጥያቄዎች በ7 የሥራ ቀናት ውስጥ በኢትዮጵያ ብር (ETB) ይከፈላሉ።",
+    "question_om": "Gaaffii beenyaa akkamitti galchuu dandaʼa?",
+    "answer_om": "Balaan erga mudatee saʼaatii 24 keessatti +251-11-6185000 irratti bilbilaa, unka gaaffii beenyaa guutaa, sanadoota barbaachisan qabsiisaa, sakattaʼiinsa qabeenyaa/konkolaataa qabsiisaa; gaaffiin mirkanaaʼe guyyoota hojii 7 keessatti qarshii Itoophiyaatiin (ETB) kaffalama."
+  },
+  "What does comprehensive motor insurance cover?": {
+    "source_am": "የመኪና ኢንሹራንስ · ሁሉን አቀፍ ሽፋን",
+    "source_om": "Inshuraansii Konkolaataa · Uwwisa Guutuu",
+    "question_am": "ሁሉን አቀፍ የመኪና ኢንሹራንስ ምን ምን ይሸፍናል?",
+    "answer_am": "የትራፊክ አደጋዎችን፣ ስርቆትን፣ እሳትን፣ ሆን ተብሎ የሚደርስ ጉዳትን፣ የተፈጥሮ አደጋዎችን እና የሶስተኛ ወገን ኃላፊነትን ይሸፍናል።",
+    "question_om": "Inshuraansiin konkolaataa guutuun maal faʼa uwwisa?",
+    "answer_om": "Balaa tiraafikaa, hanna, ibidda, miidhaa taʼe jedhamee raawwatamu, balaa uumamaa fi itti gaafatamummaa qaama sadaffaa ni uwwisa."
+  },
+  "What is term life insurance?": {
+    "source_am": "የሕይወት ኢንሹራንስ",
+    "source_om": "Inshuraansii Jireenyaa",
+    "question_am": "የጊዜ ገደብ የሕይወት ኢንሹራንስ ምንድን ነው?",
+    "answer_am": "ለተወሰነ ጊዜ (ለ5፣ 10 ወይም 15 ዓመታት) በተመጣጣኝ አረቦን የሕይወት ጥበቃ የሚሰጥ የኢንሹራንስ ውል ነው።",
+    "question_om": "Inshuraansiin jireenyaa yeroo murtaaʼe maali?",
+    "answer_om": "Yeroo murtaaʼeef (waggaa 5, 10 ykn 15f) kaffaltii madaalawaadhaan eegumsa jireenyaa kan kennu dha."
+  },
+  "Support Contact Info": {
+    "source_am": "የደንበኞች አገልግሎት · የመገኛ አድራሻ",
+    "source_om": "Tajaajila Maamiltootaa · Teessoo",
+    "question_am": "የደንበኛ ድጋፍ መገኛ አድራሻ ምንድን ነው?",
+    "answer_am": "ስልክ፡ +251-11-6185000፣ ኢሜይል፡ info@awashinsurance.com፣ ዋና መሥሪያ ቤት፡ ቸርችል ጎዳና፣ አዲስ አበባ።",
+    "question_om": "Odeeffannoon qunnamtii deeggarsaa maali?",
+    "answer_om": "Bilbila: +251-11-6185000, Imeelii: info@awashinsurance.com, Waajjira Muummee: Daandii Charchil, Finfinnee (Addis Ababa)."
+  },
+  "How do I file a motor insurance claim?": {
+    "source_am": "የይገባኛል ጥያቄ ክፍል · የመኪና ጥያቄ",
+    "source_om": "Kutaa Gaaffii Beenyaa · Konkolaataa",
+    "question_am": "የመኪና ኢንሹራንስ የይገባኛል ጥያቄ እንዴት ማቅረብ እችላለሁ?",
+    "answer_am": "አደጋው በደረሰ በ24 ሰዓት ውስጥ +251-11-6185000 ላይ ይደውሉ፣ የይገባኛል ጥያቄ ቅጹን ይሙሉ፣ የትራፊክ ፖሊስ ሪፖርትና የጉዳቱን ፎቶግራፎች ያያይዙ፣ እና የተሽከርካሪ ምርመራ ቀጠሮ ያስይዙ። የጸደቁ ጥያቄዎች በ7 የሥራ ቀናት ውስጥ ይከፈላሉ።",
+    "question_om": "Gaaffii beenyaa inshuraansii konkolaataa akkamitti galchuu dandaʼa?",
+    "answer_om": "Balaan erga mudatee saʼaatii 24 keessatti +251-11-6185000 irratti bilbilaa, unka gaaffii beenyaa guutaa, gabaasa poolisii fi suuraawwan miidhaa qabsiisaa, akkasumas sakattaʼiinsa konkolaataaf beellama qabadhaa. Gaaffiin mirkanaaʼe guyyoota hojii 7 keessatti kaffalama."
+  },
+  "What documents are required for a motor insurance claim?": {
+    "source_am": "የይገባኛል ጥያቄ ክፍል · የሚያስፈልጉ ሰነዶች",
+    "source_om": "Kutaa Gaaffii Beenyaa · Sanadoota Barbaachisan",
+    "question_am": "ለመኪና ኢንሹራንስ የይገባኛል ጥያቄ ምን ሰነዶች ያስፈልጋሉ?",
+    "answer_am": "የተሞላ የይገባኛል ጥያቄ ቅጽ፣ ለአደጋዎች የትራፊክ ፖሊስ ሪፖርት፣ የኢንሹራንስ ፖሊሲ ሰርተፍኬት፣ የተሽከርካሪ ባለቤትነት ደብተር (ሊብሬ)፣ መንጃ ፈቃድ እና የጉዳቱን የሚያሳዩ ፎቶግራፎች ያስፈልጋሉ።",
+    "question_om": "Gaaffii beenyaa inshuraansii konkolaataatiif sanadoota akkamiitu barbaachisa?",
+    "answer_om": "Unka gaaffii beenyaa guutame, balaa tiraafikaatiif gabaasa poolisii, waraqaa ragaa poolisii inshuraansii, waraqaa abbummaa konkolaataa (liibree), hayyama konkolaachisummaa fi suuraawwan miidhaa agarsiisan isin barbaachisa."
+  },
+  "How long does claim settlement take?": {
+    "source_am": "የይገባኛል ጥያቄ ክፍል · የክፍያ ጊዜ",
+    "source_om": "Kutaa Gaaffii Beenyaa · Yeroo Kaffaltii",
+    "question_am": "የይገባኛል ጥያቄ ክፍያ ምን ያህል ጊዜ ይወስዳል?",
+    "answer_am": "መደበኛ የይገባኛል ጥያቄዎች ሁሉም አስፈላጊ ሰነዶች ከቀረቡና ምርመራው ከተጠናቀቀ በኋላ በ7 የሥራ ቀናት ውስጥ ይከፈላሉ። ውስብስብ ጉዳዮች ተጨማሪ ጊዜ ሊወስዱ ይችላሉ፤ ስለ ሂደቱም በየጊዜው መረጃ ይሰጥዎታል።",
+    "question_om": "Kaffaltiin gaaffii beenyaa yeroo hangamii fudhata?",
+    "answer_om": "Sanadoonni barbaachisan hundi erga dhiyaatanii fi sakattaʼiinsi erga xumuramee booda, gaaffiiwwan beenyaa idileen guyyoota hojii 7 keessatti ni kaffalamu. Dhimmoonni walxaxaan yeroo dabalataa fudhachuu dandaʼu; adeemsa isaa ilaalchisee odeeffannoon isiniif kennama."
+  },
+  "How is my motor insurance premium calculated?": {
+    "source_am": "አንደርራይቲንግ · የአረቦን ስሌት",
+    "source_om": "Madaallii Riskii · Herrega Kaffaltii",
+    "question_am": "የመኪና ኢንሹራንስ አረቦን እንዴት ይሰላል?",
+    "answer_am": "አረቦኑ የሚሰላው በተሽከርካሪው ዋጋ፣ በሽፋን ዓይነት (ሁሉን አቀፍ ወይም የሶስተኛ ወገን)፣ በተሽከርካሪው ዕድሜ፣ በአገልግሎት ዓይነት (የግል ወይም የንግድ) እና ቀደም ባለው የይገባኛል ጥያቄ ታሪክ ላይ ተመስርቶ ነው። ለግል ግምት ቡድናችንን ያግኙ።",
+    "question_om": "Kaffaltiin inshuraansii konkolaataa akkamitti shallagama?",
+    "answer_om": "Kaffaltiin gatii konkolaataa, gosa uwwisaa (guutuu ykn qaama sadaffaa), umurii konkolaataa, haala itti fayyadamaa (dhuunfaa ykn daldalaa) fi seenaa gaaffii beenyaa duraanii irratti hundaaʼee shallagama. Tilmaama dhuunfaa argachuuf garee keenya qunnamaa."
+  },
+  "How can I check my policy status?": {
+    "source_am": "የደንበኞች አገልግሎት · የፖሊሲ ሁኔታ",
+    "source_om": "Tajaajila Maamiltootaa · Haala Poolisii",
+    "question_am": "የፖሊሲዬን ሁኔታ እንዴት ማረጋገጥ እችላለሁ?",
+    "answer_am": "የፖሊሲዎን ንቁ ሁኔታ፣ የማደሻ ቀን ወይም የሽፋን ዝርዝር ለማረጋገጥ የፖሊሲ ቁጥርዎንና ሙሉ ስምዎን በመያዝ በ +251-11-6185000 ይደውሉ ወይም info@awashinsurance.com ላይ ይጻፉ። በሥራ ሰዓት (ከሰኞ–አርብ፣ ከጠዋቱ 2:30 – ከሰዓት 11:00) ማንኛውንም ቅርንጫፍ መጎብኘትም ይችላሉ።",
+    "question_om": "Haala poolisii koo akkamitti mirkaneeffachuu dandaʼa?",
+    "answer_om": "Haala poolisii hojii irra jiruu, guyyaa haaromsaa ykn balʼina uwwisaa mirkaneeffachuuf lakkoofsa poolisii fi maqaa guutuu keessan qabattanii +251-11-6185000 irratti bilbilaa ykn info@awashinsurance.com irratti barreessaa. Yeroo hojiitti (Wiixata–Jimaata, saʼaatii 2:30–11:00) damee kamiiyyuu daawwachuu dandeessu."
+  },
+  "Where are smart Insurance branches located?": {
+    "source_am": "የደንበኞች አገልግሎት · ቅርንጫፎች",
+    "source_om": "Tajaajila Maamiltootaa · Dameewwan",
+    "question_am": "የስማርት ኢንሹራንስ ቅርንጫፎች የት ይገኛሉ?",
+    "answer_am": "በመላው ኢትዮጵያ ቅርንጫፎች አሉን። ዋና መሥሪያ ቤታችን በአዲስ አበባ፣ ቸርችል ጎዳና ላይ ይገኛል። በአቅራቢያዎ የሚገኘውን ቅርንጫፍ ለማወቅ +251-11-6185000 ላይ ይደውሉ።",
+    "question_om": "Dameewwan smart Insurance eessatti argamu?",
+    "answer_om": "Itoophiyaa guutuutti dameewwan qabna. Waajjirri muummee keenya Finfinnee (Addis Ababa), Daandii Charchil irratti argama. Damee isinitti dhiyaatu baruuf +251-11-6185000 irratti bilbilaa."
+  },
+  "What is compulsory third-party motor insurance in Ethiopia?": {
+    "source_am": "የመኪና አንደርራይቲንግ · የሶስተኛ ወገን ኃላፊነት",
+    "source_om": "Madaallii Konkolaataa · Qaama Sadaffaa",
+    "question_am": "በኢትዮጵያ የግዴታ የሶስተኛ ወገን የመኪና ኢንሹራንስ ምንድን ነው?",
+    "answer_am": "የግዴታ የሶስተኛ ወገን የመኪና ኢንሹራንስ በሕዝብ መንገዶች ላይ ለሚንቀሳቀሱ ሁሉም ተሽከርካሪዎች በኢትዮጵያ ሕግ (አዋጅ ቁጥር 799/2013) ግዴታ ነው። በተሽከርካሪዎ ምክንያት በሶስተኛ ወገን ላይ ለሚደርስ የአካል ጉዳት፣ ሞት እና የንብረት ውድመት እስከ ሕጋዊ ገደቡ ድረስ ይሸፍናል፤ እንዲሁም ለአደጋ ተጎጂዎች አስቸኳይ የሕክምና ወጪን ይሸፍናል።",
+    "question_om": "Itoophiyaatti inshuraansiin konkolaataa dirqamaa qaama sadaffaa maali?",
+    "answer_om": "Inshuraansiin dirqamaa qaama sadaffaa konkolaattota daandii uummataa irra deeman hundaaf seera Itoophiyaatiin (Labsii Lak. 799/2013) dirqama dha. Miidhaa qaamaa, duʼaa fi mancaʼiinsa qabeenyaa qaama sadaffaa irra gaʼu hanga daangaa seeraan kaaʼameetti, akkasumas yaala hatattamaa miidhamtoota balaaf ni uwwisa."
+  },
+  "What is NOT covered under standard motor comprehensive insurance?": {
+    "source_am": "የመኪና አንደርራይቲንግ · ያልተሸፈኑ ሁኔታዎች",
+    "source_om": "Madaallii Konkolaataa · Wantoota Hin Uwwifamne",
+    "question_am": "በመደበኛ ሁሉን አቀፍ የመኪና ኢንሹራንስ የማይሸፈኑት ምንድን ናቸው?",
+    "answer_am": "መደበኛ ሁሉን አቀፍ የመኪና ፖሊሲዎች የሜካኒካል ወይም የኤሌክትሪክ ብልሽትን፣ የተለመደ የአገልግሎት እርጅናንና የዋጋ መቀነስን፣ ያለ ትክክለኛ መንጃ ፈቃድ ማሽከርከርን፣ አልኮል ወይም አደንዛዥ ዕፅ ተጠቅሞ ማሽከርከርን፣ ከተፈቀደው መጠን በላይ መጫንን፣ እሽቅድምድምን እና የግል ተሽከርካሪን ያለ ፈቃድ ለንግድ መጠቀምን አይሸፍኑም።",
+    "question_om": "Inshuraansii konkolaataa guutuu idilee keessatti maaltu hin uwwifamne?",
+    "answer_om": "Poolisiiwwan konkolaataa guutuun idileen: caccabina mekaanikaalaa ykn elektirikii, dulluma uumamaa fi hirʼina gatii, hayyama konkolaachisummaa sirrii malee oofuu, dhugaatii alkoolii ykn qoricha sammuu hadoochu dhuganii oofuu, humna hayyamameen ol feʼuu, dorgommii fi konkolaataa dhuunfaa hayyama malee daldalaaf oolchuu hin uwwisan."
+  },
+  "What is excess or deductible on a motor insurance claim?": {
+    "source_am": "የመኪና አንደርራይቲንግ · ተቀናሽ (Excess)",
+    "source_om": "Madaallii Konkolaataa · Qooda Hirʼifamaa",
+    "question_am": "በመኪና ኢንሹራንስ ጥያቄ ላይ ተቀናሽ (Excess / Deductible) ምንድን ነው?",
+    "answer_am": "ተቀናሽ (Excess) ማለት የፖሊሲው ባለቤት በራሱ ተሽከርካሪ ላይ ለደረሰ ጉዳት የይገባኛል ጥያቄ ሲያቀርብ ከኪሱ የሚከፍለው የመጀመሪያ ቋሚ መጠን ወይም የጉዳቱ መቶኛ ነው። ከፍ ያለ ተቀናሽ በፈቃደኝነት መምረጥ ዓመታዊ አረቦንን ሊቀንስ ይችላል፤ የግዴታ ተቀናሽ ደግሞ ለአዳዲስ ወይም ልምድ ለሌላቸው አሽከርካሪዎች እና ለተወሰኑ አደጋዎች ይተገበራል።",
+    "question_om": "Gaaffii beenyaa konkolaataa irratti qoodni hirʼifamaa (Excess) maali?",
+    "answer_om": "Qoodni hirʼifamaa (Excess) yeroo abbaan poolisii miidhaa konkolaataa isaa irra gaʼeef gaaffii beenyaa dhiyeessu, baasii jalqabaa murtaaʼe ykn dhibbeentaa ofii isaatii kaffalu dha. Qooda hirʼifamaa olʼaanaa filachuun kaffaltii waggaa hirʼisuu dandaʼa; qoodni hirʼifamaa dirqamaa immoo konkolaachistoota muuxannoo xiqqaa qabaniif ni hojjeta."
+  },
+  "How does No-Claim Discount (NCD) work for motor renewal?": {
+    "source_am": "የመኪና አንደርራይቲንግ · የአደጋ-አልባ ቅናሽ",
+    "source_om": "Madaallii Konkolaataa · Hirʼifama Balaa Malee",
+    "question_am": "ለመኪና ኢንሹራንስ እድሳት የአደጋ-አልባ ቅናሽ (NCD) እንዴት ይሠራል?",
+    "answer_am": "አንድን ዓመታዊ የውል ጊዜ ያለ ምንም የጥፋተኝነት የካሳ ጥያቄ ካጠናቀቁ፣ ፖሊሲዎን ሲያድሱ በተከታታይ የሚጨምር የአደጋ-አልባ ቅናሽ (NCD) ያገኛሉ፤ ይህም ቀጣዩን ዓመታዊ ሁሉን አቀፍ አረቦንዎን ይቀንሳል። ለተከታታይ ዓመታት ከጥያቄ ነጻ መሆን ከፍተኛውን የቅናሽ ደረጃ ያስገኝልዎታል።",
+    "question_om": "Haaromsa inshuraansii konkolaataaf hirʼifamni balaa malee (NCD) akkamitti hojjeta?",
+    "answer_om": "Yeroo poolisii waggaa tokko gaaffii beenyaa balleessaa keessanii malee yoo xumurtan, yeroo haaromsaa hirʼifama balaa malee (NCD) sadarkaa sadarkaan dabalu argattu; kunis kaffaltii inshuraansii guutuu waggaa itti aanuu ni hirʼisa. Waggoota walitti aanan gaaffii malee turuun hirʼifama olaanaa argamsiisa."
+  },
+  "What happens if my vehicle is declared a total loss?": {
+    "source_am": "የመኪና ካሳ · ሙሉ ውድመት (Total Loss)",
+    "source_om": "Beenyaa Konkolaataa · Mancaʼiinsa Guutuu",
+    "question_am": "ተሽከርካሪዬ ሙሉ በሙሉ ከጥቅም ውጪ (Total Loss) ከተባለ ምን ይሆናል?",
+    "answer_am": "የጥገናው ወጪ ከኢኮኖሚያዊ ጥገና ገደብ (ብዙውን ጊዜ ከተገባው ዋጋ ወይም ከገበያ ዋጋ 60%–75% አካባቢ) በላይ ከሆነ ተሽከርካሪው እንደ ሙሉ ውድመት ይቆጠራል። ክፍያው የሚፈጸመው በገበያ ዋጋ ወይም በተገባው ዋጋ (ዝቅተኛው ተወስዶ) ተቀናሽና የቀሪ ብረት ዋጋ ተቀንሶ፣ ወይም ኩባንያው ቀሪውን ተሽከርካሪ ከተረከበ ሙሉ የገበያ ዋጋው ይከፈላል።",
+    "question_om": "Konkolaataan koo guutummaatti faayidaan ala (Total Loss) yoo jedhame maaltu taʼa?",
+    "answer_om": "Baasiin suphaa daangaa suphaa diinagdee (yeroo baayʼee gatii inshuraansii ykn gabaa 60%–75%) ol yoo taʼe, akka mancaʼiinsa guutuutti ilaalama. Kaffaltiin gatii gabaa ykn gatii poolisiitti (kan xiqqaatu) irraa qooda hirʼifamaa fi gatii caccabaa hirʼisuun, ykn yoo dhaabbanni caccabaa fudhate gatii gabaa guutuu kaffaluun raawwatama."
+  },
+  "Does comprehensive motor insurance cover broken windscreens or glass?": {
+    "source_am": "የመኪና ካሳ · የመስታወት ሽፋን",
+    "source_om": "Beenyaa Konkolaataa · Uwwisa Daawʼitii",
+    "question_am": "ሁሉን አቀፍ የመኪና ኢንሹራንስ የተሰበረ የፊት መስታወትን ይሸፍናል?",
+    "answer_am": "አዎ፣ የፊት መስታወትና የጎን መስኮቶች ስብራት በሁሉን አቀፍ የመኪና ኢንሹራንስ ይሸፈናል። መስታወቱን ከመቀየርዎ በፊት መርማሪ ጉዳቱን እንዲያረጋግጥ +251-11-6185000 ላይ ይደውሉ።",
+    "question_om": "Inshuraansiin konkolaataa guutuun daawʼitii fuulduraa ykn foddaa cabe ni uwwisaa?",
+    "answer_om": "Eeyyee, caccabinni daawʼitii fuulduraa fi foddaawwanii inshuraansii konkolaataa guutuun ni uwwifama. Osoo hin jijjiirratin dura ogeessi miidhaa akka mirkaneessu +251-11-6185000 irratti bilbilaa."
+  },
+  "Is a police report always mandatory for a motor accident claim?": {
+    "source_am": "የመኪና ካሳ · የፖሊስ ሪፖርት",
+    "source_om": "Beenyaa Konkolaataa · Gabaasa Poolisii",
+    "question_am": "ለመኪና አደጋ የይገባኛል ጥያቄ የፖሊስ ሪፖርት ሁልጊዜ ግዴታ ነው?",
+    "answer_am": "ለሶስተኛ ወገን ግጭቶች፣ ለአካል ጉዳት፣ ለስርቆት፣ መኪናው ገጭቶ ለጠፋ (Hit-and-run) ወይም ለሶስተኛ ወገን ንብረት ጉዳት የፖሊስ ሪፖርት ግዴታ ነው። ለአነስተኛ የራስ-ተሽከርካሪ መቧጨር ግን የውስጥ መርማሪ ፍተሻ በቂ መሆኑን ለማረጋገጥ ወዲያውኑ +251-11-6185000 ላይ ይደውሉ።",
+    "question_om": "Gaaffii beenyaa balaa konkolaataaf gabaasni poolisii yeroo hunda dirqama dhaa?",
+    "answer_om": "Walitti buʼiinsa qaama sadaffaa, miidhaa qaamaa, hanna, konkolaataa rukutee badeef ykn miidhaa qabeenyaa qaama sadaffaaf gabaasni poolisii dirqama dha. Miidhaa salphaa konkolaataa tokko qofaa irra gaʼeef garuu sakattaʼiinsi ogeessa keessaa gahaa taʼuu isaa mirkaneeffachuuf hatattamaan +251-11-6185000 irratti bilbilaa."
+  },
+  "What does smart Insurance health insurance cover?": {
+    "source_am": "የጤና ኢንሹራንስ · የሽፋን ዝርዝር",
+    "source_om": "Inshuraansii Fayyaa · Balʼina Uwwisaa",
+    "question_am": "የጤና ኢንሹራንስ ምን ምን ይሸፍናል?",
+    "answer_am": "የጤና ኢንሹራንስ ተኝቶ ሕክምናን (የሆስፒታል አልጋ ክፍል፣ ቀዶ ሕክምና፣ የምርመራ አገልግሎቶች እና የልዩ ሐኪሞች ክፍያ) እንዲሁም እንደ መረጡት መሠረታዊ፣ መደበኛ ወይም ፕሪሚየም ደረጃ ተመላላሽ ሕክምናን (የሐኪም ምክር፣ የላብራቶሪ ምርመራ፣ የታዘዙ መድኃኒቶች፣ የጥርስ እና የዓይን ሕክምና) ይሸፍናል።",
+    "question_om": "Inshuraansiin fayyaa maal faʼa uwwisa?",
+    "answer_om": "Inshuraansiin fayyaa yaala ciisanii argatan (kutaa ciisicha hospitaalaa, yaala baqaqsanii hodhuu, qorannoo fi kaffaltii ogeessotaa) akkasumas akka sadarkaa Buʼuuraa, Idilee ykn Olʼaanaa filattaniitti yaala deddeebiʼanii argatan (marii doktoraa, qorannoo laaboraatoorii, qoricha ogeessi ajaje, yaala ilkaanii fi ijaa) ni uwwisa."
+  },
+  "Are pre-existing medical conditions and maternity covered immediately?": {
+    "source_am": "የጤና ኢንሹራንስ · የመጠበቂያ ጊዜ",
+    "source_om": "Inshuraansii Fayyaa · Yeroo Eeggannoo",
+    "question_am": "ቀደም ሲል የነበሩ የጤና እክሎች እና የወሊድ አገልግሎት ወዲያውኑ ይሸፈናሉ?",
+    "answer_am": "አብዛኞቹ የጤና ዕቅዶች ቀደም ሲል ለነበሩ የጤና እክሎች፣ ለወሊድ አገልግሎት እና ለተመረጡ ሕክምናዎች (እንደ ውሉ ሁኔታ ከ3 እስከ 12 ወራት) የመጠበቂያ ጊዜ አላቸው። በድንገተኛ አደጋ የሚደርሱ ጉዳቶች ግን ውሉ ከተጀመረበት ቀን ጀምሮ ወዲያውኑ ይሸፈናሉ።",
+    "question_om": "Dhibeewwan duraan turanii fi tajaajilli daʼumsaa yeroodhuma sana ni uwwifamuu?",
+    "answer_om": "Karoorri fayyaa hedduun dhibeewwan duraan turan, daʼumsaa fi yaala filannoodhaaf yeroo eeggannoo (akkaataa waliigaltee poolisiitiin jiʼa 3 hanga 12) qaba. Miidhaan balaa tasaan uumamu garuu guyyaa poolisiin eegale irraa kaasee yeroodhuma sana ni uwwifama."
+  },
+  "How do I submit a health insurance reimbursement claim?": {
+    "source_am": "የጤና ኢንሹራንስ · የሕክምና ካሳ ጥያቄ",
+    "source_om": "Inshuraansii Fayyaa · Gaaffii Kaffaltii Yaalaa",
+    "question_am": "የጤና ኢንሹራንስ የወጪ ተመላሽ ጥያቄ እንዴት አቀርባለሁ?",
+    "answer_am": "ሆስፒታል ሲገቡ (ለድንገተኛ ሁኔታዎች በ24–48 ሰዓታት ውስጥ) ለስማርት ኢንሹራንስ ያሳውቁ። የተሞላ የሕክምና ጥያቄ ቅጽ፣ ዋናውን የሆስፒታልና የፋርማሲ ዝርዝር ደረሰኞች፣ የሐኪም ምርመራና የመድኃኒት ማዘዣ እና የላብራቶሪ ውጤቶችን ለጤና ክፍል ወይም በ info@awashinsurance.com ያቅርቡ።",
+    "question_om": "Gaaffii deebii baasii inshuraansii fayyaa akkamitti dhiyeessa?",
+    "answer_om": "Yeroo hospitaala galtan (dhimma hatattamaaf saʼaatii 24–48 keessatti) smart Insurance beeksisaa. Unka gaaffii yaalaa guutame, nagahee hospitaalaa fi faarmaasii kan jalqabaa, xalayaa qorannoo fi ajaja qorichaa doktoraa fi buʼaa laaboraatoorii kutaa yaalaatti ykn info@awashinsurance.com irratti dhiyeessaa."
+  },
+  "Can I insure my family or company employees under one health policy?": {
+    "source_am": "የጤና ኢንሹራንስ · የቤተሰብ እና የቡድን ዕቅድ",
+    "source_om": "Inshuraansii Fayyaa · Karoora Maatii fi Dhaabbataa",
+    "question_am": "ቤተሰቤን ወይም የድርጅቴን ሠራተኞች በአንድ የጤና ውል ማስገባት እችላለሁ?",
+    "answer_am": "አዎ። የግልና የቤተሰብ ዕቅዶች ዋናውን አባል፣ የትዳር አጋርን እና ብቁ የሆኑ ልጆችን ይሸፍናሉ። የድርጅት የቡድን ሕክምና ፖሊሲዎች ደግሞ ሠራተኞችን (እና በፍላጎት ቤተሰቦቻቸውን) በተመረጠ የተኝቶ፣ የተመላላሽ እና የወሊድ ሽፋን ያቅፋሉ።",
+    "question_om": "Maatii koo ykn hojjettoota dhaabbata koo poolisii fayyaa tokko jalatti galchuu nan dandaʼaa?",
+    "answer_om": "Eeyyee. Karoorri dhuunfaa fi maatii miseensa ijoo, abbaa manaa/haadha manaa fi ijoollee ulaagaa guutan ni uwwisa. Poolisiin yaala garee dhaabbataa immoo hojjettoota (fi fedhii irratti hundaaʼuun maatii isaanii) uwwisa ciisichaa, deddeebii fi daʼumsaa qophaaʼeen ni hammata."
+  },
+  "What types of life insurance policies are available?": {
+    "source_am": "የሕይወት ኢንሹራንስ · የምርት ዓይነቶች",
+    "source_om": "Inshuraansii Jireenyaa · Gosoota Tajaajilaa",
+    "question_am": "ምን ዓይነት የሕይወት ኢንሹራንስ ፖሊሲዎች አሉ?",
+    "answer_am": "ያሉት የሕይወት ኢንሹራንስ አማራጮች የጊዜ ገደብ የሕይወት ኢንሹራንስ (ለ5፣ 10፣ 15 ወይም 20 ዓመታት)፣ ከቁጠባ ጋር የተጣመሩ የኢንዶውመንት እና የትምህርት ቁጠባ ዕቅዶች፣ ለባንክ ብድር የሚሆን ክሬዲት ላይፍ እና ለአሠሪዎች የሚቀርብ የቡድን ሕይወት ዋስትና ናቸው።",
+    "question_om": "Gosoonni poolisii inshuraansii jireenyaa maal faʼatu jira?",
+    "answer_om": "Filannoowwan jiran: Inshuraansii Jireenyaa Yeroo Murtaaʼe (waggaa 5, 10, 15 ykn 20), Karoora Quusannoo fi Barnootaa (Endowment), Inshuraansii Liqiif oolu (Credit Life) fi Inshuraansii Jireenyaa Garee hojjechiistotaaf kennamu dha."
+  },
+  "What happens if I miss a life insurance premium payment due date?": {
+    "source_am": "የሕይወት ኢንሹራንስ · የእፎይታ ጊዜ",
+    "source_om": "Inshuraansii Jireenyaa · Yeroo Dhiifamaa",
+    "question_am": "የሕይወት ኢንሹራንስ አረቦን መክፈያ ቀን ቢያልፍብኝ ምን ይሆናል?",
+    "answer_am": "የሕይወት ኢንሹራንስ ፖሊሲዎች ከመክፈያው ቀን በኋላ (በተለምዶ 30 ቀናት) የእፎይታ ጊዜ ይሰጣሉ፤ በዚህ ጊዜ ውስጥ ሽፋኑ ንቁ ሆኖ ይቀጥላል። በእፎይታ ጊዜው ውስጥ ካልተከፈለ ውሉ ሊቋረጥ ይችላል፤ የተቋረጡ ውሎችን ግን ውዝፍ ክፍያዎችን በመክፈልና የጤና መግለጫ በማቅረብ መመለስ ይቻላል።",
+    "question_om": "Guyyaan kaffaltii inshuraansii jireenyaa yoo na darbe maaltu taʼa?",
+    "answer_om": "Poolisiiwwan jireenyaa guyyaa kaffaltii booda yeroo dhiifamaa (yeroo baayʼee guyyoota 30) ni kennu; yeroo kana keessatti uwwisni hojii irra tura. Yeroo kana keessatti yoo hin kaffalamin poolisiin addaan cituu dandaʼa; taʼus kaffaltii hafe kaffaluu fi ibsa fayyaa dhiyeessuun deebisanii kaasun ni dandaʼama."
+  },
+  "What documents are needed for a life insurance death claim?": {
+    "source_am": "የይገባኛል ጥያቄ ክፍል · የሕይወት ካሳ ሰነዶች",
+    "source_om": "Kutaa Gaaffii Beenyaa · Sanada Duʼaa",
+    "question_am": "ለሕይወት ኢንሹራንስ የሞት ካሳ ጥያቄ ምን ሰነዶች ያስፈልጋሉ?",
+    "answer_am": "ተጠቃሚዎች የፖሊሲ ሰነዱን፣ ሕጋዊ የሞት ምስክር ወረቀትን፣ የሞት መንስኤ የሕክምና ሪፖርትን (ወይም በአደጋ ለተከሰተ ሞት የፖሊስ ሪፖርትን)፣ የጠያቂውና የተጠቃሚውን ትክክለኛ መታወቂያ ወይም ፓስፖርት እና ተጠቃሚ ካልተሰየመ የወራሽነት ማረጋገጫ ማቅረብ አለባቸው።",
+    "question_om": "Gaaffii beenyaa duʼaa inshuraansii jireenyaaf sanadoota akkamiitu barbaachisa?",
+    "answer_om": "Fayyadamtoonni sanada poolisii, waraqaa ragaa duʼaa seera qabeessa, gabaasa yaalaa sababa duʼaa (ykn duʼa balaatiif gabaasa poolisii), waraqaa eenyummaa ykn paaspoortii gaafataa fi fayyadamaa, akkasumas yoo fayyadamaan hin moggaafamne ragaa dhaaltummaa dhiyeessuu qabu."
+  },
+  "What does Personal Accident insurance cover?": {
+    "source_am": "የሕይወት ኢንሹራንስ · የግል አደጋ ሽፋን",
+    "source_om": "Inshuraansii Jireenyaa · Balaa Dhuunfaa",
+    "question_am": "የግል አደጋ ኢንሹራንስ ምን ይሸፍናል?",
+    "answer_am": "የግል አደጋ ኢንሹራንስ በዓለም አቀፍ ደረጃ በቀን 24 ሰዓት በድንገተኛ አደጋ ለሚከሰት ሞት፣ ለዘላቂ ሙሉ ወይም ከፊል የአካል ጉዳት እና በአደጋ ምክንያት ለሚመጣ የሕክምና ወጪ ካሳ ይሰጣል። ለግለሰቦች፣ ለተጓዦች፣ ለተማሪዎች እና ለድርጅት ሠራተኞች ይቀርባል።",
+    "question_om": "Inshuraansiin Balaa Dhuunfaa maal uwwisa?",
+    "answer_om": "Inshuraansiin Balaa Dhuunfaa addunyaa guutuutti saʼaatii 24f duʼa balaa tasaatiin dhufu, miidhaa qaamaa dhaabbataa guutuu ykn gar-tokkee fi baasii yaalaa balaa irraa madduuf beenyaa kenna. Namoota dhuunfaa, imaltoota, barattootaa fi garee hojjettootaaf ni kennama."
+  },
+  "What perils are covered under Property and Fire Insurance?": {
+    "source_am": "የንብረት ኢንሹራንስ · የቤት እና የንግድ ሽፋን",
+    "source_om": "Inshuraansii Qabeenyaa · Ibiddaa fi Manaa",
+    "question_am": "በንብረት እና እሳት ኢንሹራንስ ምን አደጋዎች ይሸፈናሉ?",
+    "answer_am": "የእሳት እና ተያያዥ አደጋዎች ኢንሹራንስ ሕንጻዎችን፣ የቤት ዕቃዎችን፣ የቢሮ ንብረቶችን፣ ማሽነሪዎችን እና የመጋዘን ዕቃዎችን ከእሳት፣ ከመብረቅ፣ ከፍንዳታ፣ ከአውሎ ንፋስ፣ ከጎርፍ፣ ከመሬት መንቀጥቀጥ እና ከግጭት ጉዳት ይከላከላል። የስርቆት እና የመስታወት ሽፋንም መጨመር ይቻላል።",
+    "question_om": "Inshuraansii Qabeenyaa fi Ibiddaatiin balaawwan akkamiitu uwwifama?",
+    "answer_om": "Inshuraansiin Ibiddaa fi Balaawwan Walqabatan gamoo, meeshaalee manaa, meeshaalee waajjiraa, maashinarootaa fi kuusaa daldalaa ibidda, bakakkaa, dhooʼinsa, bubbee, lolaa, sochoʼa lafaa fi walitti buʼiinsa irraa eega. Uwwisni hannaa fi daawʼitii itti dabalamuu dandaʼa."
+  },
+  "What happens if my property is insured for less than its full replacement value?": {
+    "source_am": "የንብረት ኢንሹራንስ · ዝቅተኛ ግምት (Average Clause)",
+    "source_om": "Inshuraansii Qabeenyaa · Gatii Gadi Aanaa",
+    "question_am": "ንብረቴ ከትክክለኛ የመተኪያ ዋጋው በታች ኢንሹራንስ ከተገባለት ምን ይሆናል?",
+    "answer_am": "በአቬሬጅ ክሎዝ (Average Clause) ደንብ መሠረት፣ አደጋ ሲደርስ ንብረትዎ የተገባለት ዋጋ ከትክክለኛው የመተኪያ ወይም የገበያ ዋጋ በታች ከሆነ፣ የካሳ ክፍያው በተመጣጣኝ መጠን ይቀንሳል (የተገባው ዋጋ ለትክክለኛው ዋጋ ተካፍሎ በጉዳቱ ተባዝቶ ይከፈላል)። ስለዚህ ንብረቶችን ሁልጊዜ በወቅታዊ የመተኪያ ዋጋ ያስመዝግቡ።",
+    "question_om": "Qabeenyi koo gatii bakka buʼiinsaa guutuu gadiin yoo inshuraansii gale maaltu taʼa?",
+    "answer_om": "Akkaataa seera Average Clause jedhamuun, yeroo balaan gaʼu gatiin poolisii keessatti galmaaʼe gatii bakka buʼiinsaa ykn gabaa sirrii gadi yoo taʼe, kaffaltiin beenyaa hamma walsimuun hirʼifama (Gatii Galmaaʼe ÷ Gatii Sirrii × Miidhaa). Kanaaf yeroo hunda qabeenya gatii bakka buʼiinsa yeroo ammaatiin galmeessisaa."
+  },
+  "What engineering insurance policies are offered for construction and factories?": {
+    "source_am": "የምህንድስና ኢንሹራንስ · ግንባታ እና ፋብሪካ",
+    "source_om": "Inshuraansii Injinariingii · Ijaarsaa fi Warshaa",
+    "question_am": "ለግንባታ እና ለፋብሪካዎች ምን የምህንድስና ኢንሹራንስ ፖሊሲዎች ይሰጣሉ?",
+    "answer_am": "የምህንድስና ፖሊሲዎች ለሲቪል ግንባታ ሥራዎች የኮንትራክተሮች ሁሉን አቀፍ ሽፋን (CAR)፣ ለማሽነሪ ተከላ (EAR)፣ ለሚሠሩ የፋብሪካ መሣሪያዎች የማሽነሪ ብልሽት ሽፋን፣ የኤሌክትሮኒክ መሣሪያዎች ኢንሹራንስ እና የቦይለር ሽፋንን ያካትታሉ።",
+    "question_om": "Ijaarsaa fi warshaaleef poolisiiwwan injinariingii maal faʼatu kennama?",
+    "answer_om": "Poolisiiwwan injinariingii hojiiwwan ijaarsa siiviiliif Inshuraansii Waliigalaa Kontiraaktarootaa (CAR), dhaabbata maashinarootaaf (EAR), caccabina maashinoota hojii irra jiranii, meeshaalee elektirooniksii fi booyilarii ni hammata."
+  },
+  "What does Marine Cargo Insurance cover for imports and exports?": {
+    "source_am": "የባሕር እና ጭነት ኢንሹራንስ",
+    "source_om": "Inshuraansii Galaanaa fi Feʼumsaa",
+    "question_am": "የባሕር እና ጭነት ኢንሹራንስ ለገቢ እና ወጪ ንግድ ምን ይሸፍናል?",
+    "answer_am": "የባሕር እና ጭነት ኢንሹራንስ በባሕር፣ በአየር ወይም በየብስ (በጅቡቲ ኮሪደር ወደ ኢትዮጵያ የሚገቡትን ጨምሮ) የሚጓጓዙ ዕቃዎችን በICC Clauses A (ሁሉን አቀፍ)፣ B ወይም C መሠረት ከጉዳት፣ ከመጥፋት፣ ከስርቆት እና ከመርከብ አደጋ ይከላከላል።",
+    "question_om": "Inshuraansiin Feʼumsa Galaanaa (Marine Cargo) al-ergii fi galchii daldalaaf maal uwwisa?",
+    "answer_om": "Inshuraansiin Feʼumsaa miʼoota galaana, qilleensa ykn lafaan geejjibaman (karaa Jibuutii gara Itoophiyaatti galan dabalatee) akkaataa ICC Clause A, B ykn Ctiin miidhaa, badii, hanna fi balaa doonii irraa eega."
+  },
+  "What does smart Insurance Travel Insurance include?": {
+    "source_am": "የጉዞ ኢንሹራንስ",
+    "source_om": "Inshuraansii Imalaa",
+    "question_am": "የጉዞ ኢንሹራንስ ምን ምን ያካትታል?",
+    "answer_am": "የጉዞ ኢንሹራንስ ለሀገር ውስጥ፣ ለአፍሪካ እና የሼንገን ቪዛ መስፈርቶችን ጨምሮ ለዓለም አቀፍ ጉዞዎች ድንገተኛ የውጭ አገር የሕክምና ወጪ እና ሕክምና ማጓጓዝ፣ የጉዞ መሰረዝ ወይም መዘግየት፣ የሻንጣ መጥፋት፣ የፓስፖርት መጥፋት ድጋፍ እና የግል ኃላፊነትን ያካትታል።",
+    "question_om": "Inshuraansiin Imalaa maal faʼa hammata?",
+    "answer_om": "Inshuraansiin Imalaa imala biyya keessaa, Afrikaa fi idil-addunyaaf (ulaagaa viizaa Schengen dabalatee) baasii yaala fayyaa hatattamaa biyya alaa, haqamuu ykn turuu imalaa, baduu boorsaa, gargaarsa paaspoortii fi itti gaafatamummaa dhuunfaa ni hammata."
+  },
+  "Does smart Insurance issue bid bonds and performance bonds?": {
+    "source_am": "ዋስትና እና ቦንዶች",
+    "source_om": "Wabii fi Boondiiwwan",
+    "question_am": "የጨረታ ቦንድ (Bid Bond) እና የሥራ አፈጻጸም ቦንድ (Performance Bond) ይሰጣል?",
+    "answer_am": "አዎ። የንግድ ደንበኞችና ተቋራጮች በአንደርራይቲንግና የፋይናንስ/የዋስትና ግምገማ መሠረት የጨረታ ቦንድ፣ የሥራ አፈጻጸም ቦንድ፣ የቅድሚያ ክፍያ ዋስትና፣ የሪቴንሽን ቦንድ እና የሠራተኛ ታማኝነት ዋስትና (Fidelity Guarantee) ማግኘት ይችላሉ።",
+    "question_om": "Boondii caalbaasii (Bid Bond) fi boondii raawwii hojii (Performance Bond) ni kennituu?",
+    "answer_om": "Eeyyee. Maamiltoonni daldalaa fi kontiraaktaroonni gamaaggama riskii fi faayinaansii irratti hundaaʼuun Boondii Caalbaasii, Boondii Raawwii Hojii, Wabii Kaffaltii Duraa, Boondii Riteenshinii fi Wabii Amanamummaa Hojjettootaa argachuu dandaʼu."
+  },
+  "How do I renew my existing insurance policy?": {
+    "source_am": "የደንበኞች አገልግሎት · የውል እድሳት",
+    "source_om": "Tajaajila Maamiltootaa · Haaromsa Poolisii",
+    "question_am": "ያለኝን የኢንሹራንስ ፖሊሲ እንዴት ማደስ እችላለሁ?",
+    "answer_am": "ውልዎ ከማለቁ በፊት ለማደስ የፖሊሲ ቁጥርዎን በመያዝ በ +251-11-6185000 ይደውሉ፣ info@awashinsurance.com ላይ ይጻፉ ወይም ማንኛውንም ቅርንጫፍ ይጎብኙ። ለመኪና ፖሊሲዎች ያልተቋረጠ ሽፋንና የአደጋ-አልባ ቅናሽ (NCD) ለማስቀጠል የታደሰውን የተሽከርካሪ ዋጋና የአሽከርካሪ ለውጥ ካለ ያረጋግጡ።",
+    "question_om": "Poolisii inshuraansii koo jiru akkamitti haaromsuu dandaʼa?",
+    "answer_om": "Poolisiin keessan osoo hin xumuramin dura haaromsuuf lakkoofsa poolisii keessan qabattanii +251-11-6185000 irratti bilbilaa, info@awashinsurance.com irratti barreessaa ykn damee kamiiyyuu dhaqaa. Poolisii konkolaataaf uwwisa addaan hin cinnee fi hirʼifama NCD eeggachuuf gatii haaraa konkolaataa fi jijjiirama yoo jiraate mirkaneessaa."
+  },
+  "How can I update my policy details mid-term (endorsement)?": {
+    "source_am": "የደንበኞች አገልግሎት · የውል ማሻሻያ",
+    "source_om": "Tajaajila Maamiltootaa · Fooyyaʼiinsa Poolisii",
+    "question_am": "በውል ዘመን መካከል የፖሊሲዬን መረጃ (Endorsement) እንዴት ማሻሻል እችላለሁ?",
+    "answer_am": "ማንኛውም የመካከለኛ ጊዜ ለውጥ—ለምሳሌ ተጨማሪ አሽከርካሪ ማካተት፣ የሰሌዳ ወይም የሻንሲ ቁጥር ማስተካከል፣ ተጠቃሚ መቀየር ወይም የሽፋን መጠን መጨመር—መደበኛ የውል ማሻሻያ (Endorsement) ይጠይቃል። የጽሑፍ ጥያቄ ከደጋፊ ሰነዶች (ለምሳሌ የታደሰ ሊብሬ ወይም መታወቂያ) ጋር ለቅርንጫፍዎ ወይም ለ info@awashinsurance.com ያቅርቡ።",
+    "question_om": "Yeroo poolisiin hojii irra jirutti odeeffannoo poolisii koo (Endorsement) akkamitti fooyyessuu dandaʼa?",
+    "answer_om": "Jijjiiramni yeroo gidduutti godhamu kamiyyuu—kan akka konkolaachisaa dabalataa galchuu, lakkoofsa gabatee ykn chaansii sirreessuu, fayyadamaa jijjiiruu ykn hanga uwwisaa guddisuu—fooyyaʼiinsa poolisii idilee (Endorsement) barbaada. Gaaffii barreeffamaa sanadoota deeggarsaa (fkn liibree haaraa ykn waraqaa eenyummaa) waliin damee keessaniif ykn info@awashinsurance.com irratti dhiyeessaa."
+  },
+  "Can I cancel my insurance policy and receive a refund?": {
+    "source_am": "የደንበኞች አገልግሎት · የውል ስረዛ እና ተመላሽ",
+    "source_om": "Tajaajila Maamiltootaa · Haquu fi Deebii Maallaqaa",
+    "question_am": "የኢንሹራንስ ፖሊሲዬን መሰረዝ እና ተመላሽ ክፍያ ማግኘት እችላለሁ?",
+    "answer_am": "ዋናውን የፖሊሲ ሰርተፍኬት (እና ለመኪና ከሆነ የሶስተኛ ወገን ተለጣፊውን) በመመለስ በጽሑፍ የስረዛ ጥያቄ ማቅረብ ይችላሉ። የካሳ ጥያቄ ካልቀረበ በስተቀር፣ ላልተጠቀሙበት ቀሪ ጊዜ በመደበኛ የአንደርራይቲንግ ስሌት መሠረት ከፊል ተመላሽ ክፍያ ይሰላል።",
+    "question_om": "Poolisii inshuraansii koo haqee maallaqa deebifachuu nan dandaʼaa?",
+    "answer_om": "Waraqaa ragaa poolisii kan jalqabaa (fi konkolaataaf istikarii qaama sadaffaa) deebisuun barreeffamaan gaaffii haquu dhiyeessuu dandeessu. Yoo gaaffiin beenyaa hin dhiyaanne taʼe, yeroo itti hin fayyadamin hafeef akkaataa shallaggii idilee inshuraansiin deebiin maallaqaa gar-tokkee ni herregama."
+  },
+  "What currency and payment methods are accepted for premiums and claims?": {
+    "source_am": "ፋይናንስ · ክፍያ እና ምንዛሬ",
+    "source_om": "Faayinaansii · Kaffaltii fi Maallaqa",
+    "question_am": "ለአረቦን እና ለካሳ ክፍያዎች የትኛው ምንዛሬና የክፍያ ዘዴዎች ተቀባይነት አላቸው?",
+    "answer_am": "በኢትዮጵያ ውስጥ ያሉ ሁሉም የአገር ውስጥ የኢንሹራንስ አረቦኖች እና የካሳ ክፍያዎች የሚፈጸሙት በኢትዮጵያ ብር (ETB) ሲሆን በባንክ ዝውውር፣ በአዋሽ ባንክ ቅርንጫፍ ገቢ፣ በቼክ ወይም በተፈቀዱ የዲጂታል ክፍያ መንገዶች ይከፈላል። የብድር ውል ካልተፈቀደ በስተቀር ሽፋኑ ከመጀመሩ በፊት አረቦኑ መከፈል አለበት።",
+    "question_om": "Kaffaltii piireemiyeemii fi beenyaaf maallaqaa fi malli kaffaltii kamtu fudhatama?",
+    "answer_om": "Itoophiyaa keessatti kaffaltiin inshuraansii fi beenyaan hundi Qarshii Itoophiyaatiin (ETB) karaa dabarsa baankii, galii damee Baankii Awaash, cheekii ykn karaa kaffaltii dijitaalaa hayyamameen raawwatama. Yoo haalli liqii hin hayyamamne taʼe, uwwisni osoo hin jalqabin kaffaltiin raawwatamuu qaba."
+  },
+  "How does repair authorization work after a motor accident?": {
+    "source_am": "የይገባኛል ጥያቄ ክፍል · ጋራዥ እና ጥገና",
+    "source_om": "Kutaa Gaaffii Beenyaa · Gaaraajii fi Suphaa",
+    "question_am": "ከመኪና አደጋ በኋላ የጥገና ፈቃድ እንዴት ይሰጣል?",
+    "answer_am": "በተፈቀደለት መርማሪ ፍተሻ ከተደረገ በኋላ ከተፈቀዱ ጋራዦች የጥገና ዋጋ ግምት (Proforma) ያቀርባሉ። የይገባኛል ጥያቄ ክፍሉ የጥገናውን ዋጋ ካጸደቀ (የአዳዲስ ዕቃዎች እርጅና ቅናሽና የፖሊሲ ተቀናሽ ተሰልቶ)፣ ጥገናው ይከናወናል፤ ክፍያውም ለጋራዡ ወይም በመጨረሻ ደረሰኝ መሠረት ለደንበኛው ይፈጸማል።",
+    "question_om": "Balaa konkolaataa booda hayyamni suphaa akkamitti kennama?",
+    "answer_om": "Erga ogeessa hayyamameen sakattaʼamee booda, gaaraajota hayyamaman irraa tilmaama gatii suphaa (Proforma) dhiyeessitu. Kutaan gaaffii beenyaa gatii sana yoo mirkaneesse (hirʼifama meeshaa haaraa fi qooda hirʼifamaa poolisii tilmaama keessa galchuun), suphaan ni gaggeeffama; kaffaltiin gaaraajiif ykn nagahee xumuraan isiniif kaffalama."
+  },
+  "How do I escalate a delayed claim or file a service complaint?": {
+    "source_am": "የይገባኛል ጥያቄ ክፍል · ቅሬታ ማቅረቢያ",
+    "source_om": "Kutaa Gaaffii Beenyaa · Komii Dhiyeessuu",
+    "question_am": "የዘገየ የካሳ ጥያቄን እንዴት ማሳወቅ ወይም የአገልግሎት ቅሬታ ማቅረብ እችላለሁ?",
+    "answer_am": "ሁሉም ሰነዶች ከተሟሉ በኋላ የይገባኛል ጥያቄዎ ከ7 የሥራ ቀናት በላይ ከዘገየ ወይም በውሳኔው ካልተስማሙ፣ የጥያቄ መለያ ቁጥርዎን በመያዝ የካሳ ክፍል ኃላፊውን በ +251-11-6185000 ወይም በ info@awashinsurance.com ያግኙ። መደበኛ አቤቱታዎችን ለኢትዮጵያ ብሔራዊ ባንክ የኢንሹራንስ ቁጥጥር ዳይሬክቶሬት ማቅረብም ይቻላል።",
+    "question_om": "Gaaffiin beenyaa yoo ture ykn komii tajaajilaa qabaadhe akkamitti dhiyeessa?",
+    "answer_om": "Sanadoonni hundi guutamanii erga dhiyaatanii guyyoota hojii 7 ol yoo ture ykn murtii irratti walii hin galle taʼe, lakkoofsa gaaffii beenyaa keessan qabattanii Ittigaafatamaa Kaffaltii Beenyaa +251-11-6185000 ykn info@awashinsurance.com irratti qunnamaa. Komii idilee Daayirektoreetii Toʼannoo Inshuraansii Baankii Biyyaalessaa Itoophiyaatti (NBE) dhiyeessuus ni dandaʼama."
+  },
+  "Are agricultural and livestock insurance products available?": {
+    "source_am": "ልዩ አንደርራይቲንግ · ግብርና እና እንስሳት",
+    "source_om": "Madaallii Addaa · Qonnaa fi Beeylada",
+    "question_am": "የግብርና እና የእንስሳት ኢንሹራንስ አገልግሎቶች አሉ?",
+    "answer_am": "አዎ፣ የግብርና ኢንሹራንስ የወተትና የማድለቢያ ከብቶችን እንዲሁም የንግድ እርሻዎችን ከበሽታና ከድንገተኛ ሞት የሚጠብቅ የእንስሳት ሽፋንን፣ እና ለንግድና ለአነስተኛ አርሶ አደሮች የሰብልና የአየር ንብረት መረጃ-መር ሽፋንን ይሰጣል።",
+    "question_om": "Tajaajilli inshuraansii qonnaa fi beeyladaa jiraa?",
+    "answer_om": "Eeyyee. Furmaanni qonnaa loon aannanii fi gabbisaaf akkasumas horsiisa daldalaa dhukkubaa fi duʼa tasaarraa kan eegu inshuraansii beeyladaa, akkasumas qonnaan bultootaa fi dhaabbilee qonnaaf uwwisa midhaanii fi haala qilleensaa ni kennama."
+  },
+  "What business liability insurances are available?": {
+    "source_am": "የንግድ አንደርራይቲንግ · የኃላፊነት ኢንሹራንስ",
+    "source_om": "Madaallii Daldalaa · Itti Gaafatamummaa",
+    "question_am": "ለንግድ ድርጅቶች ምን ዓይነት የኃላፊነት ኢንሹራንስ አገልግሎቶች አሉ?",
+    "answer_am": "የንግድ ኃላፊነት ሽፋኖች የሕዝብ ኃላፊነት (በሥራ ቦታዎ በሶስተኛ ወገን ላይ ለሚደርስ የአካል ጉዳት ወይም የንብረት ጉዳት)፣ የአሠሪ ኃላፊነት / የሠራተኞች የሥራ ላይ አደጋ ካሳ እና የሙያ ኃላፊነት (Professional Indemnity) ኢንሹራንስን ያካትታሉ።",
+    "question_om": "Dhaabbilee daldalaaf gosti inshuraansii itti gaafatamummaa maal faʼatu jira?",
+    "answer_om": "Uwwisni itti gaafatamummaa daldalaa: Itti Gaafatamummaa Uummataa (miidhaa qaamaa ykn qabeenyaa bakka hojii keessanitti qaama sadaffaa irra gaʼu), Itti Gaafatamummaa Hojjechiisaa / Beenyaa Miidhaa Hojjettootaa fi Itti Gaafatamummaa Ogummaa (Professional Indemnity) ni hammata."
+  },
+  "What are smart Insurance working hours and emergency contacts?": {
+    "source_am": "የደንበኞች አገልግሎት · የሥራ ሰዓት",
+    "source_om": "Tajaajila Maamiltootaa · Saʼaatii Hojii",
+    "question_am": "የስማርት ኢንሹራንስ የሥራ ሰዓት እና የአደጋ ጊዜ መገኛ ስልክ ምንድን ነው?",
+    "answer_am": "ዋና መሥሪያ ቤት እና ቅርንጫፎች ከሰኞ እስከ አርብ ከጠዋቱ 2:30 እስከ ከሰዓት 11:00 (8:30 AM – 5:00 PM EAT)፣ እንዲሁም በተመረጡ ቅርንጫፎች ቅዳሜ ጠዋት ክፍት ናቸው። ከሥራ ሰዓት ውጪ ለሚደርሱ አስቸኳይ አደጋዎች የ24 ሰዓት የይገባኛል ጥያቄ መመሪያ ለማግኘት +251-11-6185000 ላይ ይደውሉ። ዋና መሥሪያ ቤት፡ ቸርችል ጎዳና፣ አዲስ አበባ።",
+    "question_om": "Saʼaatiin hojii smart Insurance fi bilbilli hatattamaa maali?",
+    "answer_om": "Waajjirri muummee fi dameewwan Wiixata hanga Jimaataatti saʼaatii 2:30 hanga 11:00 (8:30 AM – 5:00 PM EAT), akkasumas dameewwan filatamanitti Sanbata ganama banaa dha. Balaa hatattamaa saʼaatii hojiin alatti mudatuuf qajeelfama saʼaatii 24 argachuuf +251-11-6185000 irratti bilbilaa. Waajjira Muummee: Daandii Charchil, Finfinnee."
+  }
+}
