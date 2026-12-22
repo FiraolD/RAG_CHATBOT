@@ -71,7 +71,7 @@ export const TRANSLATIONS = {
     welcome: {
       title: 'How can smart Insurance help you today?',
       subtitle:
-        'Simple, clear insurance help in English, አማርኛ, or Afaan Oromoo. Pick a topic below, check prices in Birr, or scan your policy schedule.',
+        'Ask anything about policies, claims, or coverage in English, አማርኛ, or Afaan Oromoo.',
       calculateQuote: 'Calculate Price',
       analyzeDocs: 'Scan Policy File',
       openGuide: 'Learn Insurance Terms',
@@ -551,7 +551,7 @@ export const TRANSLATIONS = {
     welcome: {
       title: 'ስማርት ኢንሹራንስ ዛሬ እንዴት ሊረዳዎት ይችላል?',
       subtitle:
-        'በአማርኛ፣ በአፋን ኦሮሞ ወይም በእንግሊዝኛ ቀላል እና ግልጽ የኢንሹራንስ እገዛ ያግኙ። ከታች አንዱን ይምረጡ፣ ዋጋውን በብር ያስሉ ወይም የፖሊሲ ሰነድዎን ይፈትሹ።',
+        'ስለ ፖሊሲ፣ የካሳ ጥያቄ እና ሽፋን ማንኛውንም ጥያቄ በአማርኛ፣ በአፋን ኦሮሞ ወይም በእንግሊዝኛ ይጠይቁ።',
       calculateQuote: 'ዋጋ አስላ',
       analyzeDocs: 'የፖሊሲ ሰነድ ፈትሽ',
       openGuide: 'የኢንሹራንስ ቃላትን ይወቁ',
@@ -1021,7 +1021,7 @@ export const TRANSLATIONS = {
     welcome: {
       title: 'smart Insurance harʼa akkamitti isin gargaaruu dandaʼa?',
       subtitle:
-        'Afaan Oromoo, Amaariffa ykn Ingiliffaan deeggarsa inshuraansii ifa taʼe argadhaa. Mata-duree armaan gadii filadhaa, gatii Qarshiidhaan shallagaa ykn sanada poolisii keessan sakattaʼaa.',
+        'Waaʼee poolisii, gaaffii beenyaa fi uwwisaa waan barbaaddan Afaan Oromoo, Amaariffa ykn Ingiliffaan gaafadhaa.',
       calculateQuote: 'Gatii Shallagi',
       analyzeDocs: 'Sanada Poolisii Sakattaʼi',
       openGuide: 'Jechoota Inshuraansii Baradhu',

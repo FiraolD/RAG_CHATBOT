@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Send, Square, ListPlus, Calculator, Paperclip, Mic, MicOff } from 'lucide-react';
+import { Send, Square, ListPlus, Mic, MicOff } from 'lucide-react';
 import { getTranslations } from '../../i18n/translations';
 
 const MAX_LENGTH = 4000;
@@ -13,7 +13,7 @@ const SPEECH_LANG_MAP = {
 
 /**
  * Enterprise auto-growing message composer with localized guided prompt templates,
- * optional browser voice dictation, quick quote & document scan shortcuts, and stop streaming.
+ * optional browser voice dictation, and stop streaming control.
  */
 const Composer = ({
   onSend,
@@ -21,8 +21,6 @@ const Composer = ({
   disabled,
   draftText,
   onDraftConsumed,
-  onOpenQuote,
-  onOpenDocuments,
   language = 'en',
 }) => {
   const [value, setValue] = useState('');
@@ -205,28 +203,6 @@ const Composer = ({
                   </div>
                 )}
               </div>
-
-              {onOpenQuote && (
-                <button
-                  type="button"
-                  onClick={onOpenQuote}
-                  className="hidden h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-slate-600 whitespace-nowrap transition hover:bg-slate-100 hover:text-awash-800 sm:flex focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-awash-300"
-                >
-                  <Calculator className="h-3.5 w-3.5 text-awash-700 dark:text-awash-400" aria-hidden="true" />
-                  <span>{t.composer.estimateQuote}</span>
-                </button>
-              )}
-
-              {onOpenDocuments && (
-                <button
-                  type="button"
-                  onClick={onOpenDocuments}
-                  className="hidden h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-slate-600 whitespace-nowrap transition hover:bg-slate-100 hover:text-awash-800 md:flex focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-awash-300"
-                >
-                  <Paperclip className="h-3.5 w-3.5 text-awash-700 dark:text-awash-400" aria-hidden="true" />
-                  <span>{t.composer.analyzeFile}</span>
-                </button>
-              )}
             </div>
 
             <div className="flex items-center gap-1.5">

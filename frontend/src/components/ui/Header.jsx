@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   PanelLeft,
-  Calculator,
   MessageSquare,
   Globe,
   ChevronDown,
@@ -14,7 +13,7 @@ import { LANGUAGES, getTranslations } from '../../i18n/translations';
 
 /**
  * Slim 3-zone enterprise top bar:
- * [Sidebar toggle + Brand breadcrumb] — [Concise view links] — [Theme & Language selectors + Primary CTA]
+ * [Sidebar toggle + Brand wordmark] — [Single-source view links] — [Theme & Language selectors]
  */
 const Header = ({
   sidebarOpen,
@@ -83,12 +82,11 @@ const Header = ({
     { id: 'branches', label: t.views.branches },
   ].filter((item) => (enabledPages ? enabledPages[item.id] !== false : true));
 
-  const quoteAllowed = enabledPages ? enabledPages.quote !== false : true;
   const chatAllowed = enabledPages ? enabledPages.chat !== false : true;
 
   return (
     <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-4 backdrop-blur transition-colors dark:border-slate-800 dark:bg-slate-900/95 lg:gap-8 lg:px-6">
-      {/* Zone 1: Sidebar toggle + single-line brand breadcrumb */}
+      {/* Zone 1: Sidebar toggle + single-line brand wordmark */}
       <div className="flex min-w-0 items-center gap-2.5">
         <button
           type="button"
@@ -136,7 +134,7 @@ const Header = ({
         })}
       </nav>
 
-      {/* Zone 3: Theme selector + Language dropdown + Primary CTA */}
+      {/* Zone 3: Theme selector + Language dropdown (+ mobile return to chat on sub-pages) */}
       <div className="flex shrink-0 items-center gap-2">
         {/* Theme Selector (Light / Dark / System) placed beside Language selector */}
         <div className="relative" ref={themeMenuRef}>
@@ -272,25 +270,16 @@ const Header = ({
           )}
         </div>
 
-        {currentView !== 'chat' && chatAllowed ? (
+        {currentView !== 'chat' && chatAllowed && (
           <button
             type="button"
             onClick={() => onNavigate?.('chat')}
-            className="flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-awash-800 px-3.5 text-xs font-medium text-white shadow-soft transition hover:bg-awash-900 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 dark:bg-awash-600 dark:hover:bg-awash-500"
+            className="flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-awash-800 px-3 text-xs font-medium text-white shadow-soft transition hover:bg-awash-900 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 dark:bg-awash-600 dark:hover:bg-awash-500 md:hidden"
           >
             <MessageSquare className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{t.header.backToChat}</span>
           </button>
-        ) : quoteAllowed ? (
-          <button
-            type="button"
-            onClick={() => onNavigate?.('quote')}
-            className="flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-awash-800 px-3.5 text-xs font-medium text-white shadow-soft transition hover:bg-awash-900 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 dark:bg-awash-600 dark:hover:bg-awash-500"
-          >
-            <Calculator className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{t.header.getQuote}</span>
-          </button>
-        ) : null}
+        )}
       </div>
     </header>
   );

@@ -9,23 +9,12 @@ import {
   Mail,
   Clock,
   X,
-  Car,
-  HeartPulse,
-  Shield,
-  FileText,
   FileSpreadsheet,
   BookOpen,
   MapPin,
 } from 'lucide-react';
 import config from '../../config';
 import { getTranslations } from '../../i18n/translations';
-
-const TOPIC_ICONS = {
-  motor: Car,
-  health: HeartPulse,
-  life: Shield,
-  claims: FileText,
-};
 
 function formatRelativeTime(iso, t) {
   if (!iso) return '';
@@ -49,7 +38,6 @@ const Sidebar = ({
   onDeleteConversation,
   onNavigate,
   currentView,
-  onSelectTopic,
   language,
   enabledPages,
   supportInfo,
@@ -68,12 +56,6 @@ const Sidebar = ({
       return c.messages?.some((m) => m.content?.toLowerCase().includes(q));
     });
   }, [conversations, query]);
-
-  const handleTopicClick = (prompt) => {
-    onNavigate?.('chat');
-    onSelectTopic?.(prompt);
-    onClose?.();
-  };
 
   return (
     <>
@@ -116,7 +98,7 @@ const Sidebar = ({
           </button>
         </div>
 
-        {/* Primary actions & workspace views */}
+        {/* Primary new conversation action + mobile-only section navigation */}
         <div className="space-y-2 border-b border-slate-200/80 p-3 dark:border-slate-800">
           <button
             type="button"
@@ -136,7 +118,7 @@ const Sidebar = ({
             </kbd>
           </button>
 
-          <div className="grid grid-cols-1 gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800/80">
+          <div className="grid grid-cols-1 gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800/80 md:hidden">
             {(!enabledPages || enabledPages.chat !== false) && (
               <button
                 type="button"
@@ -297,33 +279,6 @@ const Sidebar = ({
                 })}
               </ul>
             )}
-
-            {/* Quick topic shortcuts */}
-            <div className="mt-4 border-t border-slate-200/80 pt-3 dark:border-slate-800">
-              <p className="mb-1.5 px-1 text-[11px] font-medium text-slate-400 dark:text-slate-500">
-                {t.sidebar.directory}
-              </p>
-              <ul className="space-y-0.5">
-                {t.sidebar.topics.map(({ id, label, prompt }) => {
-                  const Icon = TOPIC_ICONS[id] || Shield;
-                  return (
-                    <li key={id}>
-                      <button
-                        type="button"
-                        onClick={() => handleTopicClick(prompt)}
-                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 hover:text-awash-800 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-awash-300"
-                      >
-                        <Icon
-                          className="h-3.5 w-3.5 shrink-0 text-awash-600 dark:text-awash-400"
-                          aria-hidden="true"
-                        />
-                        <span className="truncate">{label}</span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
           </div>
         </div>
 
