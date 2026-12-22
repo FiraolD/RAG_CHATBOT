@@ -8,6 +8,7 @@ export interface PageAccessConfig {
     quote: boolean;
     documents: boolean;
     guide: boolean;
+    branches: boolean;
   };
   languages: {
     en: boolean;
@@ -75,6 +76,7 @@ const DEFAULT_STATE: RuntimeConfigState = {
       quote: true,
       documents: true,
       guide: true,
+      branches: true,
     },
     languages: {
       en: true,
@@ -155,6 +157,7 @@ function mergePageAccess(raw: unknown): PageAccessConfig {
       quote: typeof pages.quote === 'boolean' ? pages.quote : true,
       documents: typeof pages.documents === 'boolean' ? pages.documents : true,
       guide: typeof pages.guide === 'boolean' ? pages.guide : true,
+      branches: typeof pages.branches === 'boolean' ? pages.branches : true,
     },
     languages: nextLangs,
     defaultLanguage,

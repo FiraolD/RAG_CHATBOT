@@ -57,6 +57,7 @@ const Header = ({
     { id: 'quote', label: t.views.quote },
     { id: 'documents', label: t.views.documents },
     { id: 'guide', label: t.views.guide },
+    { id: 'branches', label: t.views.branches },
   ].filter((item) => (enabledPages ? enabledPages[item.id] !== false : true));
 
   const quoteAllowed = enabledPages ? enabledPages.quote !== false : true;

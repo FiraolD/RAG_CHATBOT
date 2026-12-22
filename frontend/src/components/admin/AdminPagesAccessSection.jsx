@@ -15,6 +15,7 @@ const PAGE_ITEMS = [
   { id: 'quote', label: 'Quote Tool', desc: 'Interactive ETB premium estimator across insurance classes.' },
   { id: 'documents', label: 'Policy Scan', desc: 'PDF/DOCX/XLSX policy schedule analyzer and grounded Q&A.' },
   { id: 'guide', label: 'Terms Guide', desc: 'Plain-language Ethiopian insurance glossary.' },
+  { id: 'branches', label: 'Branch Locations', desc: 'Searchable Addis Ababa & Regional directory with branch managers.' },
 ];
 
 const LANG_ITEMS = [

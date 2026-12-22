@@ -8,6 +8,10 @@ import {
   seedKnowledgeEntriesIfEmpty,
   type KnowledgeEntryInput,
 } from '../src/db/repository.ts';
+import {
+  buildBranchKnowledgeExcerpt,
+  loadBranchDirectory,
+} from './branchDirectory.ts';
 
 export type RetrievalLanguage = 'en' | 'am' | 'om';
 
@@ -254,6 +258,7 @@ class KnowledgeBase {
 
   load(dataDir: string): void {
     this.cacheFilePath = path.resolve(dataDir, '..', '.cache', 'kb-embeddings.json');
+    loadBranchDirectory(dataDir);
     const loadedDocs: KnowledgeDoc[] = [];
     if (!fs.existsSync(dataDir)) {
       this.docs = [];
@@ -758,10 +763,42 @@ class KnowledgeBase {
     return { context, sources, confidence, mode };
   }
 
+  private applyBranchOverlay(query: string, base: RetrievalResult): RetrievalResult {
+    const excerpt = buildBranchKnowledgeExcerpt(query);
+    if (!excerpt) return base;
+
+    const branchSource: RetrievalSource = {
+      text: excerpt.sourceSnippet,
+      score: excerpt.matchedCount > 0 ? 0.98 : 0.93,
+      source: excerpt.sourceTitle,
+      category: 'Branches',
+    };
+
+    const mergedContext = base.context
+      ? `${excerpt.contextBlock}\n\n${base.context}`
+      : excerpt.contextBlock;
+
+    const mergedSources = [branchSource, ...base.sources].slice(0, 3);
+    const nextConfidence =
+      excerpt.matchedCount > 0 || base.confidence === 'low' ? 'high' : base.confidence;
+
+    return {
+      ...base,
+      context: mergedContext,
+      sources: mergedSources,
+      confidence: nextConfidence,
+    };
+  }
+
   /** Synchronous lexical retrieval (BM25+ with field weights & bigrams). */
   retrieve(query: string, topK = 5, language: RetrievalLanguage = 'en'): RetrievalResult {
     if (!this.docs.length) {
-      return { context: '', sources: [], confidence: 'low', mode: 'lexical' };
+      return this.applyBranchOverlay(query, {
+        context: '',
+        sources: [],
+        confidence: 'low',
+        mode: 'lexical',
+      });
     }
 
     const lexical = this.scoreLexical(query)
@@ -782,7 +819,7 @@ class KnowledgeBase {
         };
       });
 
-    return this.finalizeRanking(lexical, topK, 'lexical', language);
+    return this.applyBranchOverlay(query, this.finalizeRanking(lexical, topK, 'lexical', language));
   }
 
   /** Hybrid retrieval: combines gemini-embedding-2 cosine similarity + field-weighted BM25+ via RRF. */
@@ -793,7 +830,12 @@ class KnowledgeBase {
     language: RetrievalLanguage = 'en'
   ): Promise<RetrievalResult> {
     if (!this.docs.length) {
-      return { context: '', sources: [], confidence: 'low', mode: 'lexical' };
+      return this.applyBranchOverlay(query, {
+        context: '',
+        sources: [],
+        confidence: 'low',
+        mode: 'lexical',
+      });
     }
 
     const effectiveQuery = buildContextualQuery(query, history);
@@ -866,7 +908,10 @@ class KnowledgeBase {
     });
 
     fused.sort((a, b) => b.fusedScore - a.fusedScore);
-    return this.finalizeRanking(fused, topK, 'hybrid', language);
+    return this.applyBranchOverlay(
+      effectiveQuery,
+      this.finalizeRanking(fused, topK, 'hybrid', language)
+    );
   }
 }
 

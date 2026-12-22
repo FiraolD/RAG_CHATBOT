@@ -15,6 +15,7 @@ import {
   FileText,
   FileSpreadsheet,
   BookOpen,
+  MapPin,
 } from 'lucide-react';
 import config from '../../config';
 import { getTranslations } from '../../i18n/translations';
@@ -202,6 +203,23 @@ const Sidebar = ({
               >
                 <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                 {t.sidebar.termsGuide}
+              </button>
+            )}
+            {(!enabledPages || enabledPages.branches !== false) && (
+              <button
+                type="button"
+                onClick={() => {
+                  onNavigate?.('branches');
+                  onClose?.();
+                }}
+                className={`flex items-center justify-start gap-2 rounded-md px-2.5 py-2 text-xs font-medium whitespace-nowrap transition ${
+                  currentView === 'branches'
+                    ? 'bg-white text-slate-900 shadow-soft'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                {t.sidebar.branches}
               </button>
             )}
           </div>

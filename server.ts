@@ -6,6 +6,7 @@ import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import multer from 'multer';
 import { createAdminRouter } from './server/adminRoutes.ts';
+import { getBranchDirectory, searchBranches } from './server/branchDirectory.ts';
 import {
   analyzeDocument,
   askAboutDocument,
@@ -212,6 +213,29 @@ apiRouter.get('/public/config', verifyApiKey, (_req: Request, res: Response) => 
 });
 
 apiRouter.use('/admin', verifyApiKey, createAdminRouter());
+
+apiRouter.get('/branches', verifyApiKey, (req: Request, res: Response) => {
+  const dir = getBranchDirectory();
+  const category =
+    typeof req.query.category === 'string' &&
+    ['all', 'addisababa', 'regional', 'contact'].includes(req.query.category)
+      ? req.query.category
+      : 'all';
+  const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+
+  const filtered = q
+    ? searchBranches(q, { category, limit: 100 })
+    : category === 'all'
+      ? dir.branches
+      : dir.branches.filter((b) => b.category === category);
+
+  res.json({
+    sourceUrl: dir.sourceUrl,
+    headOffice: dir.headOffice,
+    counts: dir.counts,
+    branches: filtered,
+  });
+});
 
 apiRouter.post('/knowledge/search', verifyApiKey, async (req: Request, res: Response) => {
   const aiCfg = getAiConfig();

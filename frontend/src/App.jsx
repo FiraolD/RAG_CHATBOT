@@ -8,6 +8,7 @@ import {
   Phone,
   AlertTriangle,
   Megaphone,
+  MapPin,
 } from 'lucide-react';
 import { useChat } from './hooks/useChat';
 import { chatAPI } from './services/api';
@@ -24,6 +25,7 @@ import ErrorBanner from './components/chat/ErrorBanner';
 import QuotePage from './components/quote/QuotePage';
 import DocumentAnalyzerPage from './components/documents/DocumentAnalyzerPage';
 import InsuranceGuidePage from './components/guide/InsuranceGuidePage';
+import BranchLocationsPage from './components/branches/BranchLocationsPage';
 import AdminPortal from './components/admin/AdminPortal';
 
 const LANGUAGE_KEY = 'awash_ui_language';
@@ -50,6 +52,7 @@ const WelcomeState = ({
   onOpenQuote,
   onOpenDocuments,
   onOpenGuide,
+  onOpenBranches,
   language,
   enabledPages,
   supportPhone,
@@ -119,6 +122,16 @@ const WelcomeState = ({
             >
               <BookOpen className="h-3.5 w-3.5 shrink-0 text-awash-700" aria-hidden="true" />
               <span>{t.welcome.openGuide}</span>
+            </button>
+          )}
+          {(!enabledPages || enabledPages.branches !== false) && (
+            <button
+              type="button"
+              onClick={onOpenBranches}
+              className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-soft transition hover:border-awash-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
+            >
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-awash-700" aria-hidden="true" />
+              <span>{t.welcome.openBranches}</span>
             </button>
           )}
         </div>
@@ -288,7 +301,7 @@ function App() {
   useEffect(() => {
     if (view === 'admin' || !enabledPages) return;
     if (enabledPages[view] === false) {
-      const firstOpen = ['chat', 'quote', 'documents', 'guide'].find(
+      const firstOpen = ['chat', 'quote', 'documents', 'guide', 'branches'].find(
         (id) => enabledPages[id] !== false
       );
       if (firstOpen && firstOpen !== view) {
@@ -442,6 +455,14 @@ function App() {
               guideOverrides={publicConfig?.guideOverrides || []}
             />
           </div>
+        ) : view === 'branches' ? (
+          <div className="min-h-0 flex-1">
+            <BranchLocationsPage
+              onBack={() => navigateView('chat')}
+              onAskBranch={handleAskTerm}
+              language={language}
+            />
+          </div>
         ) : (
           <>
             <div className="relative min-h-0 flex-1">
@@ -458,6 +479,7 @@ function App() {
                       onOpenQuote={() => navigateView('quote')}
                       onOpenDocuments={() => navigateView('documents')}
                       onOpenGuide={() => navigateView('guide')}
+                      onOpenBranches={() => navigateView('branches')}
                       language={language}
                       enabledPages={enabledPages}
                       supportPhone={supportInfo?.phone}
@@ -513,6 +535,9 @@ function App() {
             />
             <QuickActionPills
               onSelect={send}
+              onOpenBranches={
+                enabledPages?.branches !== false ? () => navigateView('branches') : undefined
+              }
               disabled={isStreaming}
               language={language}
             />

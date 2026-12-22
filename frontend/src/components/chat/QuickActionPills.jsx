@@ -19,7 +19,7 @@ const PILL_ICONS = {
 };
 
 /** Horizontal quick-action suggestion pills rendered above the chat composer. */
-const QuickActionPills = ({ onSelect, disabled, language = 'en' }) => {
+const QuickActionPills = ({ onSelect, onOpenBranches, disabled, language = 'en' }) => {
   const t = getTranslations(language);
 
   return (
@@ -31,12 +31,13 @@ const QuickActionPills = ({ onSelect, disabled, language = 'en' }) => {
         <div className="scrollbar-hide flex items-center gap-2 overflow-x-auto py-0.5">
           {t.quickPills.map(({ id, label, prompt }) => {
             const Icon = PILL_ICONS[id] || FileText;
+            const opensDirectory = id === 'branches' && typeof onOpenBranches === 'function';
             return (
               <button
                 key={id}
                 type="button"
-                disabled={disabled}
-                onClick={() => onSelect(prompt)}
+                disabled={opensDirectory ? false : disabled}
+                onClick={() => (opensDirectory ? onOpenBranches() : onSelect(prompt))}
                 className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 shadow-soft transition hover:border-awash-300 hover:bg-awash-50/60 hover:text-awash-700 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Icon className="h-3.5 w-3.5 shrink-0 text-awash-600" aria-hidden="true" />

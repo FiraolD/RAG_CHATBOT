@@ -274,6 +274,14 @@ export const chatAPI = {
     const response = await api.get('/public/config');
     return response.data;
   },
+
+  /** Official Awash Insurance branch locations & branch manager directory. */
+  branches: {
+    list: async (params = {}) => {
+      const response = await api.get('/branches', { params });
+      return response.data;
+    },
+  },
 };
 
 export default api;
