@@ -18,6 +18,14 @@ import {
   type AuthenticatedAdminRequest,
 } from './adminAuth.ts';
 import { knowledgeBase } from './knowledgeBase.ts';
+import {
+  createBranchAdmin,
+  deleteBranchAdmin,
+  getBranchDirectory,
+  resetBranchDirectoryAdmin,
+  updateBranchAdmin,
+  updateHeadOfficeAdmin,
+} from './branchDirectory.ts';
 import { getActiveLlmProvider, hasConfiguredLlm, type SupportedLanguage } from './llm.ts';
 import { FLOWS } from './quoteEngine.ts';
 import {
@@ -903,6 +911,175 @@ export function createAdminRouter(): express.Router {
         res.status(500).json({
           error_code: 'GUIDE_SAVE_ERROR',
           detail: err instanceof Error ? err.message : 'Failed to save guide terms.',
+        });
+      }
+    }
+  );
+
+  // ------------------------------------------------------------
+  // Branch Locations, Contacts & Map Coordinates Administration
+  // ------------------------------------------------------------
+  router.get(
+    '/branches',
+    requireAdminPermission('branches_config'),
+    (_req: AuthenticatedAdminRequest, res: Response) => {
+      res.json(getBranchDirectory());
+    }
+  );
+
+  router.put(
+    '/branches/head-office',
+    requireAdminPermission('branches_config'),
+    async (req: AuthenticatedAdminRequest, res: Response) => {
+      try {
+        const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<
+          string,
+          unknown
+        >;
+        const headOffice = await updateHeadOfficeAdmin(body, req.adminUser!.email);
+        if (process.env['SQL_HOST']) {
+          await insertAuditLog({
+            actorEmail: req.adminUser!.email,
+            actorRole: req.adminUser!.role,
+            action: 'UPDATE_HEAD_OFFICE',
+            targetType: 'branch_directory',
+            targetId: 'head-office',
+            summary: `Updated Head Office details (${headOffice.address}${headOffice.lat != null ? `, pin ${headOffice.lat},${headOffice.lng}` : ''}).`,
+            ipAddress: getClientIp(req),
+          });
+        }
+        res.json({ headOffice, directory: getBranchDirectory() });
+      } catch (err) {
+        res.status(422).json({
+          error_code: 'BRANCH_UPDATE_ERROR',
+          detail: err instanceof Error ? err.message : 'Failed to update Head Office.',
+        });
+      }
+    }
+  );
+
+  router.post(
+    '/branches/reset',
+    requireAdminPermission('branches_config'),
+    async (req: AuthenticatedAdminRequest, res: Response) => {
+      try {
+        await resetBranchDirectoryAdmin(req.adminUser!.email);
+        const directory = getBranchDirectory();
+        if (process.env['SQL_HOST']) {
+          await insertAuditLog({
+            actorEmail: req.adminUser!.email,
+            actorRole: req.adminUser!.role,
+            action: 'RESET_BRANCH_DIRECTORY',
+            targetType: 'branch_directory',
+            summary: `Restored official branch directory baseline (${directory.counts.all} locations).`,
+            ipAddress: getClientIp(req),
+          });
+        }
+        res.json(directory);
+      } catch (err) {
+        res.status(500).json({
+          error_code: 'BRANCH_RESET_ERROR',
+          detail: err instanceof Error ? err.message : 'Failed to restore branch directory.',
+        });
+      }
+    }
+  );
+
+  router.post(
+    '/branches',
+    requireAdminPermission('branches_config'),
+    async (req: AuthenticatedAdminRequest, res: Response) => {
+      try {
+        const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<
+          string,
+          unknown
+        >;
+        const branch = await createBranchAdmin(body, req.adminUser!.email);
+        if (process.env['SQL_HOST']) {
+          await insertAuditLog({
+            actorEmail: req.adminUser!.email,
+            actorRole: req.adminUser!.role,
+            action: 'CREATE_BRANCH',
+            targetType: 'branch',
+            targetId: branch.id,
+            summary: `Added branch "${branch.name}" (${branch.location || 'No address'}${branch.lat != null ? `, pin ${branch.lat},${branch.lng}` : ''}).`,
+            ipAddress: getClientIp(req),
+          });
+        }
+        res.status(201).json({ branch, directory: getBranchDirectory() });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to create branch.';
+        res.status(msg.includes('already exists') ? 409 : 422).json({
+          error_code: 'BRANCH_CREATE_ERROR',
+          detail: msg,
+        });
+      }
+    }
+  );
+
+  router.put(
+    '/branches/:id',
+    requireAdminPermission('branches_config'),
+    async (req: AuthenticatedAdminRequest, res: Response) => {
+      try {
+        const id = String(req.params.id || '').trim();
+        const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<
+          string,
+          unknown
+        >;
+        const branch = await updateBranchAdmin(id, body, req.adminUser!.email);
+        if (!branch) {
+          res.status(404).json({ error_code: 'NOT_FOUND', detail: 'Branch not found.' });
+          return;
+        }
+        if (process.env['SQL_HOST']) {
+          await insertAuditLog({
+            actorEmail: req.adminUser!.email,
+            actorRole: req.adminUser!.role,
+            action: 'UPDATE_BRANCH',
+            targetType: 'branch',
+            targetId: branch.id,
+            summary: `Updated branch "${branch.name}" (${branch.location || 'No address'}${branch.lat != null ? `, pin ${branch.lat},${branch.lng}` : ''}).`,
+            ipAddress: getClientIp(req),
+          });
+        }
+        res.json({ branch, directory: getBranchDirectory() });
+      } catch (err) {
+        res.status(422).json({
+          error_code: 'BRANCH_UPDATE_ERROR',
+          detail: err instanceof Error ? err.message : 'Failed to update branch.',
+        });
+      }
+    }
+  );
+
+  router.delete(
+    '/branches/:id',
+    requireAdminPermission('branches_config'),
+    async (req: AuthenticatedAdminRequest, res: Response) => {
+      try {
+        const id = String(req.params.id || '').trim();
+        const deleted = await deleteBranchAdmin(id, req.adminUser!.email);
+        if (!deleted) {
+          res.status(404).json({ error_code: 'NOT_FOUND', detail: 'Branch not found.' });
+          return;
+        }
+        if (process.env['SQL_HOST']) {
+          await insertAuditLog({
+            actorEmail: req.adminUser!.email,
+            actorRole: req.adminUser!.role,
+            action: 'DELETE_BRANCH',
+            targetType: 'branch',
+            targetId: id,
+            summary: `Removed branch "${id}" from directory.`,
+            ipAddress: getClientIp(req),
+          });
+        }
+        res.json({ deleted: true, directory: getBranchDirectory() });
+      } catch (err) {
+        res.status(500).json({
+          error_code: 'BRANCH_DELETE_ERROR',
+          detail: err instanceof Error ? err.message : 'Failed to delete branch.',
         });
       }
     }

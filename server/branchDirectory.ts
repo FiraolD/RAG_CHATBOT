@@ -1,24 +1,37 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { getSystemSetting, upsertSystemSetting } from '../src/db/repository.ts';
+
+export type BranchCategory = 'addisababa' | 'regional' | 'contact';
 
 export interface BranchRecord {
   id: string;
-  category: 'addisababa' | 'regional' | 'contact' | string;
+  category: BranchCategory | string;
   name: string;
   location: string;
   manager: string;
   phones: string[];
   emails: string[];
+  lat?: number | null;
+  lng?: number | null;
+  placeId?: string;
+  formattedAddress?: string;
+}
+
+export interface HeadOfficeRecord {
+  name: string;
+  address: string;
+  phones: string[];
+  emails: string[];
+  lat?: number | null;
+  lng?: number | null;
+  placeId?: string;
+  formattedAddress?: string;
 }
 
 export interface BranchDirectoryData {
   sourceUrl: string;
-  headOffice: {
-    name: string;
-    address: string;
-    phones: string[];
-    emails: string[];
-  };
+  headOffice: HeadOfficeRecord;
   branches: BranchRecord[];
 }
 
@@ -75,53 +88,262 @@ const AMHARIC_OROMO_BRANCH_ALIASES: Array<[RegExp, string]> = [
 const GENERAL_BRANCH_KEYWORDS =
   /\b(branch|branches|office|offices|location|locations|where|address|manager|managers|director|contact|phone|tel|telephone|email|head office|headquarters|tower|towers|contact office)\b|ቅርንጫፍ|ቅርንጫፎች|አድራሻ|ስልክ|መሥሪያ\s*ቤት|መስሪያ\s*ቤት|ኃላፊ|ማናጀር|የት\s*ይገኛሉ|damee|dameewwan|teessoo|bilbila|waajjira|hogganaa|itti\s*gaafatamaa|eessatti\s*argamu/i;
 
+const DEFAULT_HEAD_OFFICE: HeadOfficeRecord = {
+  name: 'Awash Insurance S.C. Head Office',
+  address: 'Ras Abebe Aregay Street, Awash Towers, Addis Ababa, Ethiopia',
+  phones: ['+251 115 57 00 01', '9696'],
+  emails: ['aic@awashinsurance.com', 'aic@ethionet.com'],
+};
+
 let cachedDirectory: BranchDirectoryData = {
   sourceUrl: 'https://awashinsurance.com/contact-us/',
-  headOffice: {
-    name: 'Awash Insurance S.C. Head Office',
-    address: 'Ras Abebe Aregay Street, Awash Towers, Addis Ababa, Ethiopia',
-    phones: ['+251 115 57 00 01', '9696'],
-    emails: ['aic@awashinsurance.com', 'aic@ethionet.com'],
-  },
+  headOffice: { ...DEFAULT_HEAD_OFFICE },
   branches: [],
 };
 
 let knownBranchNameTokens = new Set<string>();
+let activeDataDir = path.join(process.cwd(), 'data');
+
+function cleanStringList(raw: unknown, maxItems = 12, maxLen = 120): string[] {
+  const arr = Array.isArray(raw)
+    ? raw
+    : typeof raw === 'string'
+      ? raw.split(/[\n,;]+/)
+      : [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of arr) {
+    if (typeof item !== 'string') continue;
+    const trimmed = item.trim().slice(0, maxLen);
+    if (trimmed && !seen.has(trimmed)) {
+      seen.add(trimmed);
+      out.push(trimmed);
+      if (out.length >= maxItems) break;
+    }
+  }
+  return out;
+}
+
+function normalizeCoordinates(latRaw: unknown, lngRaw: unknown): { lat: number; lng: number } | null {
+  if (latRaw === null || latRaw === undefined || latRaw === '' || lngRaw === null || lngRaw === undefined || lngRaw === '') {
+    return null;
+  }
+  const lat = Number(latRaw);
+  const lng = Number(lngRaw);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+  return {
+    lat: Math.round(lat * 1_000_000) / 1_000_000,
+    lng: Math.round(lng * 1_000_000) / 1_000_000,
+  };
+}
+
+function normalizeCategory(raw: unknown): BranchCategory {
+  if (raw === 'regional' || raw === 'contact') return raw;
+  return 'addisababa';
+}
+
+function sanitizeHeadOffice(raw: unknown): HeadOfficeRecord {
+  const input = (raw && typeof raw === 'object' ? raw : {}) as Partial<HeadOfficeRecord>;
+  const coords = normalizeCoordinates(input.lat, input.lng);
+  const next: HeadOfficeRecord = {
+    name:
+      typeof input.name === 'string' && input.name.trim()
+        ? input.name.trim().slice(0, 160)
+        : DEFAULT_HEAD_OFFICE.name,
+    address:
+      typeof input.address === 'string' && input.address.trim()
+        ? input.address.trim().slice(0, 300)
+        : DEFAULT_HEAD_OFFICE.address,
+    phones: cleanStringList(input.phones, 8, 50),
+    emails: cleanStringList(input.emails, 6, 120),
+  };
+  if (next.phones.length === 0) next.phones = [...DEFAULT_HEAD_OFFICE.phones];
+  if (next.emails.length === 0) next.emails = [...DEFAULT_HEAD_OFFICE.emails];
+  if (coords) {
+    next.lat = coords.lat;
+    next.lng = coords.lng;
+  }
+  if (typeof input.placeId === 'string' && input.placeId.trim()) {
+    next.placeId = input.placeId.trim().slice(0, 160);
+  }
+  if (typeof input.formattedAddress === 'string' && input.formattedAddress.trim()) {
+    next.formattedAddress = input.formattedAddress.trim().slice(0, 300);
+  }
+  return next;
+}
+
+function sanitizeBranchRecord(raw: unknown, fallbackId?: string): BranchRecord | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const input = raw as Partial<BranchRecord>;
+  const name = typeof input.name === 'string' ? input.name.trim().slice(0, 160) : '';
+  if (!name) return null;
+
+  const rawId = typeof input.id === 'string' && input.id.trim() ? input.id.trim() : fallbackId || '';
+  const id =
+    rawId
+      .toLowerCase()
+      .replace(/[^a-z0-9-_]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 100) || `branch-${Date.now()}`;
+
+  const coords = normalizeCoordinates(input.lat, input.lng);
+  const record: BranchRecord = {
+    id,
+    category: normalizeCategory(input.category),
+    name,
+    location: typeof input.location === 'string' ? input.location.trim().slice(0, 300) : '',
+    manager: typeof input.manager === 'string' ? input.manager.trim().slice(0, 140) : '',
+    phones: cleanStringList(input.phones, 10, 50),
+    emails: cleanStringList(input.emails, 6, 120),
+  };
+
+  if (coords) {
+    record.lat = coords.lat;
+    record.lng = coords.lng;
+  }
+  if (typeof input.placeId === 'string' && input.placeId.trim()) {
+    record.placeId = input.placeId.trim().slice(0, 160);
+  }
+  if (typeof input.formattedAddress === 'string' && input.formattedAddress.trim()) {
+    record.formattedAddress = input.formattedAddress.trim().slice(0, 300);
+  }
+  return record;
+}
+
+function rebuildKnownTokens(branches: BranchRecord[]): void {
+  const tokens = new Set<string>();
+  for (const b of branches) {
+    const words = `${b.name} ${b.location}`
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter(
+        (w) =>
+          w.length >= 4 &&
+          ![
+            'branch',
+            'main',
+            'office',
+            'contact',
+            'building',
+            'bldg',
+            'floor',
+            'road',
+            'subcity',
+            'city',
+            'woreda',
+            'kebele',
+            'near',
+            'around',
+            'opposite',
+            'front',
+            'premium',
+            'life',
+            'health',
+            'takaful',
+            'addis',
+            'ababa',
+          ].includes(w)
+      );
+    words.forEach((w) => tokens.add(w));
+  }
+  knownBranchNameTokens = tokens;
+}
+
+export function applyBranchDirectoryData(raw: unknown): BranchDirectoryData {
+  const input = (raw && typeof raw === 'object' ? raw : {}) as Partial<BranchDirectoryData>;
+  const sourceUrl =
+    typeof input.sourceUrl === 'string' && input.sourceUrl.trim()
+      ? input.sourceUrl.trim().slice(0, 300)
+      : cachedDirectory.sourceUrl;
+  const headOffice = sanitizeHeadOffice(input.headOffice);
+
+  const seenIds = new Set<string>();
+  const branches: BranchRecord[] = [];
+  if (Array.isArray(input.branches)) {
+    for (let i = 0; i < input.branches.length; i++) {
+      const rec = sanitizeBranchRecord(input.branches[i], `branch-${i + 1}`);
+      if (!rec) continue;
+      let uniqueId = rec.id;
+      let suffix = 2;
+      while (seenIds.has(uniqueId)) {
+        uniqueId = `${rec.id}-${suffix++}`;
+      }
+      rec.id = uniqueId;
+      seenIds.add(uniqueId);
+      branches.push(rec);
+    }
+  }
+
+  cachedDirectory = { sourceUrl, headOffice, branches };
+  rebuildKnownTokens(branches);
+  return cachedDirectory;
+}
+
+async function persistDirectory(next: BranchDirectoryData, actorEmail: string): Promise<BranchDirectoryData> {
+  const applied = applyBranchDirectoryData(next);
+  const customFilePath = path.join(activeDataDir, 'branches.custom.json');
+  try {
+    fs.mkdirSync(activeDataDir, { recursive: true });
+    fs.writeFileSync(customFilePath, JSON.stringify(applied, null, 2), 'utf-8');
+  } catch (err) {
+    console.warn('Could not write data/branches.custom.json:', err);
+  }
+
+  if (process.env['SQL_HOST']) {
+    await upsertSystemSetting('branch_directory', JSON.stringify(applied), actorEmail);
+  }
+  return applied;
+}
 
 export function loadBranchDirectory(dataDir: string): BranchDirectoryData {
-  const filePath = path.join(dataDir, 'branches.json');
-  if (!fs.existsSync(filePath)) {
+  activeDataDir = dataDir;
+  const customPath = path.join(dataDir, 'branches.custom.json');
+  const seedPath = path.join(dataDir, 'branches.json');
+  const targetPath = fs.existsSync(customPath) ? customPath : seedPath;
+
+  if (!fs.existsSync(targetPath)) {
     return cachedDirectory;
   }
   try {
-    const raw = JSON.parse(fs.readFileSync(filePath, 'utf-8')) as BranchDirectoryData;
-    if (Array.isArray(raw.branches)) {
-      cachedDirectory = raw;
-      const tokens = new Set<string>();
-      for (const b of raw.branches) {
-        const words = `${b.name} ${b.location}`
-          .toLowerCase()
-          .replace(/[^a-z0-9\s]/g, ' ')
-          .split(/\s+/)
-          .filter(
-            (w) =>
-              w.length >= 4 &&
-              !['branch', 'main', 'office', 'contact', 'building', 'bldg', 'floor', 'road', 'subcity', 'city', 'woreda', 'kebele', 'near', 'around', 'opposite', 'front', 'premium', 'life', 'health', 'takaful', 'addis', 'ababa'].includes(w)
-          );
-        words.forEach((w) => tokens.add(w));
-      }
-      knownBranchNameTokens = tokens;
+    const raw = JSON.parse(fs.readFileSync(targetPath, 'utf-8')) as unknown;
+    applyBranchDirectoryData(raw);
+  } catch (err) {
+    console.warn(`Could not load ${path.basename(targetPath)}:`, err);
+  }
+  return cachedDirectory;
+}
+
+export async function syncBranchDirectoryWithDatabase(): Promise<BranchDirectoryData> {
+  if (!process.env['SQL_HOST']) {
+    return cachedDirectory;
+  }
+  try {
+    const row = await getSystemSetting('branch_directory');
+    if (row?.valueJson) {
+      applyBranchDirectoryData(JSON.parse(row.valueJson));
     }
   } catch (err) {
-    console.warn('Could not load data/branches.json:', err);
+    console.warn(
+      'Could not load branch_directory from Cloud SQL (using local file):',
+      err instanceof Error ? err.message : err
+    );
   }
   return cachedDirectory;
 }
 
 export function getBranchDirectory(): BranchDirectoryData & {
-  counts: { all: number; addisababa: number; regional: number; contact: number };
+  counts: { all: number; addisababa: number; regional: number; contact: number; pinned: number };
 } {
   const branches = cachedDirectory.branches;
+  const pinnedCount =
+    branches.filter((b) => typeof b.lat === 'number' && typeof b.lng === 'number').length +
+    (typeof cachedDirectory.headOffice.lat === 'number' &&
+    typeof cachedDirectory.headOffice.lng === 'number'
+      ? 1
+      : 0);
+
   return {
     ...cachedDirectory,
     counts: {
@@ -129,8 +351,148 @@ export function getBranchDirectory(): BranchDirectoryData & {
       addisababa: branches.filter((b) => b.category === 'addisababa').length,
       regional: branches.filter((b) => b.category === 'regional').length,
       contact: branches.filter((b) => b.category === 'contact').length,
+      pinned: pinnedCount,
     },
   };
+}
+
+function makeUniqueSlug(name: string): string {
+  const base =
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 72) || 'branch';
+  const existing = new Set(cachedDirectory.branches.map((b) => b.id));
+  if (!existing.has(base)) return base;
+  let counter = 2;
+  while (existing.has(`${base}-${counter}`)) counter++;
+  return `${base}-${counter}`;
+}
+
+export async function createBranchAdmin(
+  input: Record<string, unknown>,
+  actorEmail: string
+): Promise<BranchRecord> {
+  const name = typeof input.name === 'string' ? input.name.trim() : '';
+  if (!name) {
+    throw new Error('Branch name is required.');
+  }
+  const id =
+    typeof input.id === 'string' && input.id.trim()
+      ? input.id.trim().toLowerCase().replace(/[^a-z0-9-_]+/g, '-')
+      : makeUniqueSlug(name);
+
+  if (cachedDirectory.branches.some((b) => b.id === id)) {
+    throw new Error('A branch with this identifier already exists.');
+  }
+
+  const record = sanitizeBranchRecord({ ...input, id });
+  if (!record) {
+    throw new Error('Invalid branch payload.');
+  }
+
+  const nextBranches = [record, ...cachedDirectory.branches];
+  const updated = await persistDirectory(
+    { ...cachedDirectory, branches: nextBranches },
+    actorEmail
+  );
+  return updated.branches.find((b) => b.id === record.id) || record;
+}
+
+export async function updateBranchAdmin(
+  branchId: string,
+  input: Record<string, unknown>,
+  actorEmail: string
+): Promise<BranchRecord | null> {
+  const index = cachedDirectory.branches.findIndex((b) => b.id === branchId);
+  if (index === -1) return null;
+
+  const existing = cachedDirectory.branches[index];
+  const mergedInput: Record<string, unknown> = {
+    ...existing,
+    ...input,
+    id: existing.id,
+  };
+
+  // Allow explicitly clearing coordinates when null/empty is passed
+  if (input.lat === null || input.lng === null || input.clearPin === true) {
+    delete mergedInput.lat;
+    delete mergedInput.lng;
+    delete mergedInput.placeId;
+    delete mergedInput.formattedAddress;
+  }
+
+  const updatedRecord = sanitizeBranchRecord(mergedInput, existing.id);
+  if (!updatedRecord) {
+    throw new Error('Branch name cannot be empty.');
+  }
+
+  const nextBranches = [...cachedDirectory.branches];
+  nextBranches[index] = updatedRecord;
+  const updated = await persistDirectory(
+    { ...cachedDirectory, branches: nextBranches },
+    actorEmail
+  );
+  return updated.branches.find((b) => b.id === existing.id) || updatedRecord;
+}
+
+export async function deleteBranchAdmin(
+  branchId: string,
+  actorEmail: string
+): Promise<boolean> {
+  const nextBranches = cachedDirectory.branches.filter((b) => b.id !== branchId);
+  if (nextBranches.length === cachedDirectory.branches.length) {
+    return false;
+  }
+  await persistDirectory({ ...cachedDirectory, branches: nextBranches }, actorEmail);
+  return true;
+}
+
+export async function updateHeadOfficeAdmin(
+  input: Record<string, unknown>,
+  actorEmail: string
+): Promise<HeadOfficeRecord> {
+  const mergedInput: Record<string, unknown> = {
+    ...cachedDirectory.headOffice,
+    ...input,
+  };
+  if (input.lat === null || input.lng === null || input.clearPin === true) {
+    delete mergedInput.lat;
+    delete mergedInput.lng;
+    delete mergedInput.placeId;
+    delete mergedInput.formattedAddress;
+  }
+  const headOffice = sanitizeHeadOffice(mergedInput);
+  const updated = await persistDirectory(
+    { ...cachedDirectory, headOffice },
+    actorEmail
+  );
+  return updated.headOffice;
+}
+
+export async function resetBranchDirectoryAdmin(
+  actorEmail: string
+): Promise<BranchDirectoryData> {
+  const customPath = path.join(activeDataDir, 'branches.custom.json');
+  const seedPath = path.join(activeDataDir, 'branches.json');
+  try {
+    if (fs.existsSync(customPath)) {
+      fs.unlinkSync(customPath);
+    }
+  } catch (err) {
+    console.warn('Could not delete branches.custom.json:', err);
+  }
+
+  if (fs.existsSync(seedPath)) {
+    const raw = JSON.parse(fs.readFileSync(seedPath, 'utf-8')) as unknown;
+    const applied = applyBranchDirectoryData(raw);
+    if (process.env['SQL_HOST']) {
+      await upsertSystemSetting('branch_directory', JSON.stringify(applied), actorEmail);
+    }
+    return applied;
+  }
+  return cachedDirectory;
 }
 
 function normalizeQueryForBranches(query: string): string {
@@ -171,7 +533,27 @@ export function searchBranches(
   const terms = normalized
     .replace(/[^a-z0-9\s]/g, ' ')
     .split(/\s+/)
-    .filter((w) => w.length >= 2 && !['branch', 'branches', 'office', 'manager', 'location', 'contact', 'where', 'are', 'the', 'and', 'for', 'near', 'awash', 'insurance', 'smart'].includes(w));
+    .filter(
+      (w) =>
+        w.length >= 2 &&
+        ![
+          'branch',
+          'branches',
+          'office',
+          'manager',
+          'location',
+          'contact',
+          'where',
+          'are',
+          'the',
+          'and',
+          'for',
+          'near',
+          'awash',
+          'insurance',
+          'smart',
+        ].includes(w)
+    );
 
   if (!terms.length) {
     return pool.slice(0, limit);
@@ -218,6 +600,7 @@ export function buildBranchKnowledgeExcerpt(query: string): {
   sourceTitle: string;
   sourceSnippet: string;
   matchedCount: number;
+  branches: BranchRecord[];
 } | null {
   if (!cachedDirectory.branches.length || !isBranchQuery(query)) {
     return null;
@@ -247,5 +630,6 @@ export function buildBranchKnowledgeExcerpt(query: string): {
     sourceTitle: 'Awash Insurance Branch Directory (awashinsurance.com/contact-us)',
     sourceSnippet: `${ho.address} · ${dir.counts.all} branches with Branch Manager names, phone numbers & emails.`,
     matchedCount: specificMatches.length,
+    branches: listToInclude,
   };
 }

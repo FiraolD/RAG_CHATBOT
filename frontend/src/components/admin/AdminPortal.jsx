@@ -15,6 +15,7 @@ import {
   Sun,
   Moon,
   Monitor,
+  MapPin,
 } from 'lucide-react';
 import { adminAPI, setAdminToken, setOnAdminUnauthorized } from '../../services/adminApi';
 import { useTheme } from '../../hooks/useTheme';
@@ -27,10 +28,12 @@ import AdminConversationsSection from './AdminConversationsSection';
 import AdminDocumentsSection from './AdminDocumentsSection';
 import AdminSystemSection from './AdminSystemSection';
 import AdminAuditSection from './AdminAuditSection';
+import AdminBranchesSection from './AdminBranchesSection';
 
 const NAV_ITEMS = [
   { id: 'overview', label: 'Overview', perm: 'overview', icon: LayoutDashboard },
   { id: 'pages_access', label: 'Pages & Access', perm: 'pages_access', icon: Shield },
+  { id: 'branches', label: 'Branches & Map', perm: 'branches_config', icon: MapPin },
   { id: 'knowledge', label: 'Knowledge Base (RAG)', perm: 'content_kb', icon: BookOpen },
   { id: 'content', label: 'Products & Guide', perm: 'quotes_config', icon: Calculator },
   { id: 'conversations', label: 'Chats & Feedback', perm: 'conversations', icon: MessageSquare },
@@ -156,6 +159,8 @@ const AdminPortal = ({ onExitToChat }) => {
     switch (activeSection) {
       case 'pages_access':
         return <AdminPagesAccessSection currentAdmin={adminUser} permissions={permissions} />;
+      case 'branches':
+        return <AdminBranchesSection />;
       case 'knowledge':
         return <AdminKnowledgeSection />;
       case 'content':

@@ -93,6 +93,15 @@ export const adminAPI = {
   saveQuoteConfig: async (payload) => (await adminClient.put('/content/quote', payload)).data,
   saveGuideContent: async (items) => (await adminClient.put('/content/guide', { items })).data,
 
+  listBranches: async () => (await adminClient.get('/branches')).data,
+  createBranch: async (payload) => (await adminClient.post('/branches', payload)).data,
+  updateBranch: async (id, payload) =>
+    (await adminClient.put(`/branches/${encodeURIComponent(id)}`, payload)).data,
+  deleteBranch: async (id) =>
+    (await adminClient.delete(`/branches/${encodeURIComponent(id)}`)).data,
+  updateHeadOffice: async (payload) => (await adminClient.put('/branches/head-office', payload)).data,
+  resetBranches: async () => (await adminClient.post('/branches/reset')).data,
+
   listConversations: async (params = {}) =>
     (await adminClient.get('/conversations', { params })).data,
   getConversation: async (sessionId) =>

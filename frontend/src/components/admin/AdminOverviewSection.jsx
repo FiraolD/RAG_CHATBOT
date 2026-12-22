@@ -89,6 +89,12 @@ const AdminOverviewSection = ({ data, loading, onRefresh, onSelectSection, permi
       desc: 'Toggle portal views, languages, maintenance mode, and staff roles.',
     },
     {
+      id: 'branches',
+      perm: 'branches_config',
+      title: 'Branches & Map Pins',
+      desc: 'Update relocated offices, branch managers, and exact Google Map pins.',
+    },
+    {
       id: 'knowledge',
       perm: 'content_kb',
       title: 'Knowledge Base (RAG)',

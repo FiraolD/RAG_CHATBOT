@@ -11,6 +11,7 @@ import {
 import {
   buildBranchKnowledgeExcerpt,
   loadBranchDirectory,
+  type BranchRecord,
 } from './branchDirectory.ts';
 
 export type RetrievalLanguage = 'en' | 'am' | 'om';
@@ -53,6 +54,7 @@ export interface RetrievalResult {
   sources: RetrievalSource[];
   confidence: 'high' | 'medium' | 'low';
   mode: 'hybrid' | 'lexical';
+  branches?: BranchRecord[];
 }
 
 const EMBEDDING_MODEL = 'gemini-embedding-2';
@@ -787,6 +789,7 @@ class KnowledgeBase {
       context: mergedContext,
       sources: mergedSources,
       confidence: nextConfidence,
+      branches: excerpt.branches,
     };
   }
 

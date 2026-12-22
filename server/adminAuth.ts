@@ -17,6 +17,7 @@ export type AdminPermission =
   | 'overview'
   | 'pages_access'
   | 'content_kb'
+  | 'branches_config'
   | 'conversations'
   | 'documents'
   | 'quotes_config'
@@ -36,6 +37,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, AdminPermission[]> = {
     'overview',
     'pages_access',
     'content_kb',
+    'branches_config',
     'conversations',
     'documents',
     'quotes_config',
@@ -43,9 +45,16 @@ export const ROLE_PERMISSIONS: Record<AdminRole, AdminPermission[]> = {
     'audit_logs',
     'team_access',
   ],
-  content_manager: ['overview', 'pages_access', 'content_kb', 'quotes_config', 'documents'],
+  content_manager: [
+    'overview',
+    'pages_access',
+    'content_kb',
+    'branches_config',
+    'quotes_config',
+    'documents',
+  ],
   support_reviewer: ['overview', 'conversations', 'documents', 'audit_logs'],
-  system_operator: ['overview', 'pages_access', 'system_settings', 'audit_logs'],
+  system_operator: ['overview', 'pages_access', 'branches_config', 'system_settings', 'audit_logs'],
 };
 
 export interface AdminPrincipal {

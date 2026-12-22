@@ -15,6 +15,8 @@ import {
   Volume2,
   Square,
   ArrowRight,
+  MapPin,
+  UserCheck,
 } from 'lucide-react';
 import { getTranslations } from '../../i18n/translations';
 
@@ -119,6 +121,79 @@ const SourcesSection = ({ sources, t }) => {
   );
 };
 
+/** Clickable branch cards rendered inside bot replies so users can jump straight to Google Maps. */
+const MatchedBranchesSection = ({ branches, onLocateBranch, onOpenBranchMap, t }) => {
+  if (!Array.isArray(branches) || branches.length === 0 || !onLocateBranch) {
+    return null;
+  }
+
+  const bt = t.branchesPage || {};
+  const visibleBranches = branches.slice(0, 6);
+
+  return (
+    <div className="mt-3 border-t border-slate-100 pt-3 dark:border-slate-800">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
+          <MapPin className="h-3.5 w-3.5 text-awash-700 dark:text-awash-400" aria-hidden="true" />
+          <span>{bt.matchedBranchesTitle || 'Click a branch to see its location on Google Maps'}</span>
+        </p>
+        {onOpenBranchMap && (
+          <button
+            type="button"
+            onClick={onOpenBranchMap}
+            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-awash-700 transition hover:bg-awash-50 hover:text-awash-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 dark:text-awash-300 dark:hover:bg-awash-950/60 dark:hover:text-awash-200"
+          >
+            <span>{bt.viewAllOnMap || 'Open Branch Map'}</span>
+            <ArrowRight className="h-3 w-3" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {visibleBranches.map((branch) => (
+          <button
+            key={branch.id || branch.name}
+            type="button"
+            onClick={() => onLocateBranch(branch)}
+            className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 text-left transition hover:border-awash-400 hover:bg-awash-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 dark:border-slate-700/80 dark:bg-slate-800/60 dark:hover:border-awash-500 dark:hover:bg-awash-950/40"
+          >
+            <div>
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-xs font-semibold text-slate-900 group-hover:text-awash-800 dark:text-slate-100 dark:group-hover:text-awash-300">
+                  {branch.name}
+                </span>
+                <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-awash-700 dark:text-awash-300">
+                  <MapPin className="h-3 w-3" aria-hidden="true" />
+                  <span>{bt.locateOnMap || 'Locate on map'}</span>
+                </span>
+              </div>
+              {branch.location && (
+                <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-slate-600 dark:text-slate-300">
+                  {branch.location}
+                </p>
+              )}
+            </div>
+
+            {(branch.manager || branch.phones?.[0]) && (
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-slate-200/70 pt-1.5 text-[11px] text-slate-500 dark:border-slate-700/70 dark:text-slate-400">
+                {branch.manager && (
+                  <span className="inline-flex items-center gap-1 truncate">
+                    <UserCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{branch.manager}</span>
+                  </span>
+                )}
+                {branch.phones?.[0] && (
+                  <span className="font-mono tabular-nums">{branch.phones[0]}</span>
+                )}
+              </div>
+            )}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 /** Thumbs up/down feedback, sent once per message. */
 const FeedbackButtons = ({ message, onFeedback, t }) => {
   if (message.streaming) return null;
@@ -162,6 +237,8 @@ const ChatMessage = ({
   onReusePrompt,
   onRegenerate,
   onFollowUp,
+  onLocateBranch,
+  onOpenBranchMap,
   isLatestBot,
   isStreaming,
   language = 'en',
@@ -300,6 +377,15 @@ const ChatMessage = ({
             <p className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-400">
               {t.message.interrupted}
             </p>
+          )}
+
+          {!message.streaming && (
+            <MatchedBranchesSection
+              branches={message.branches}
+              onLocateBranch={onLocateBranch}
+              onOpenBranchMap={onOpenBranchMap}
+              t={t}
+            />
           )}
 
           <SourcesSection sources={message.sources} t={t} />

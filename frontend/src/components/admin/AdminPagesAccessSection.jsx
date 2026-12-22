@@ -28,6 +28,7 @@ const PERMISSION_LABELS = {
   overview: 'Overview',
   pages_access: 'Pages Access',
   content_kb: 'RAG KB',
+  branches_config: 'Branches & Map',
   conversations: 'Chats & CSAT',
   documents: 'Policy Scans',
   quotes_config: 'Products & Guide',

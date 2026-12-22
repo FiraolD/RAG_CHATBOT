@@ -150,6 +150,7 @@ export function useChat(language = 'en') {
         content: '',
         timestamp: new Date(),
         sources: [],
+        branches: [],
         streaming: true,
         receivedTokens: false,
       };
@@ -167,8 +168,11 @@ export function useChat(language = 'en') {
           onStart: (sid) => {
             if (sid) setSessionId(sid);
           },
-          onSources: (sources) => {
-            patchMessage(botMessage.id, { sources });
+          onSources: (sources, meta) => {
+            patchMessage(botMessage.id, {
+              sources,
+              branches: Array.isArray(meta?.branches) ? meta.branches : [],
+            });
           },
           onToken: (token) => {
             setMessages((prev) =>

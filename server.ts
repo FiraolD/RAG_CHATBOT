@@ -6,7 +6,7 @@ import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import multer from 'multer';
 import { createAdminRouter } from './server/adminRoutes.ts';
-import { getBranchDirectory, searchBranches } from './server/branchDirectory.ts';
+import { getBranchDirectory, searchBranches, syncBranchDirectoryWithDatabase } from './server/branchDirectory.ts';
 import {
   analyzeDocument,
   askAboutDocument,
@@ -347,6 +347,7 @@ apiRouter.post('/chat', verifyApiKey, async (req: Request, res: Response) => {
     session_id: sessionId,
     confidence: retrieval.confidence,
     sources: retrieval.sources.slice(0, 3),
+    branches: retrieval.branches || [],
   });
 });
 
@@ -422,6 +423,7 @@ apiRouter.post('/chat/stream', verifyApiKey, async (req: Request, res: Response)
     writeSse(res, {
       type: 'sources',
       sources: topSources,
+      branches: retrieval.branches || [],
       confidence: retrieval.confidence,
       mode: retrieval.mode,
     });
@@ -811,6 +813,7 @@ app.use('/api/v1', apiRouter);
 async function startServer() {
   await loadRuntimeConfig();
   await knowledgeBase.syncWithDatabase(path.join(rootDir, 'data'));
+  await syncBranchDirectoryWithDatabase();
   void knowledgeBase.initEmbeddings();
 
   if (process.env.NODE_ENV !== 'production') {

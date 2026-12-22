@@ -78,6 +78,14 @@ function App() {
   );
   const [draftText, setDraftText] = useState('');
   const [publicConfig, setPublicConfig] = useState(null);
+  const [focusedBranch, setFocusedBranch] = useState(null);
+  const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
+
+  useEffect(() => {
+    const onQuotaExceeded = () => setMapsQuotaExceeded(true);
+    window.addEventListener('gmp-quota-exceeded', onQuotaExceeded);
+    return () => window.removeEventListener('gmp-quota-exceeded', onQuotaExceeded);
+  }, []);
 
   const loadPublicConfig = useCallback(async () => {
     try {
@@ -253,8 +261,43 @@ function App() {
     [navigateView, send]
   );
 
+  const handleLocateBranch = useCallback(
+    (branch) => {
+      if (!branch) return;
+      setFocusedBranch(branch);
+      navigateView('branches');
+    },
+    [navigateView]
+  );
+
+  const handleConsumeInitialBranch = useCallback(() => {
+    setFocusedBranch(null);
+  }, []);
+
   if (view === 'admin') {
-    return <AdminPortal onExitToChat={() => navigateView('chat')} />;
+    return (
+      <div className="flex h-full flex-col bg-slate-50 dark:bg-slate-950">
+        {mapsQuotaExceeded && (
+          <div className="sticky top-0 z-50 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-center text-xs text-amber-900 shadow-sm md:text-sm">
+            <span>
+              Google Maps Platform quota reached. If you are the app owner, visit{' '}
+              <a
+                href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-amber-950 underline hover:text-amber-800"
+              >
+                maps developer site
+              </a>{' '}
+              for instructions to update your account.
+            </span>
+          </div>
+        )}
+        <div className="min-h-0 flex-1">
+          <AdminPortal onExitToChat={() => navigateView('chat')} />
+        </div>
+      </div>
+    );
   }
 
   if (maintenanceMode) {
@@ -294,7 +337,25 @@ function App() {
   }
 
   return (
-    <div className="flex h-full bg-slate-50 dark:bg-slate-950">
+    <div className="flex h-full flex-col bg-slate-50 dark:bg-slate-950">
+      {mapsQuotaExceeded && (
+        <div className="sticky top-0 z-50 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-center text-xs text-amber-900 shadow-sm md:text-sm">
+          <span>
+            Google Maps Platform quota reached. If you are the app owner, visit{' '}
+            <a
+              href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-amber-950 underline hover:text-amber-800"
+            >
+              maps developer site
+            </a>{' '}
+            for instructions to update your account.
+          </span>
+        </div>
+      )}
+
+      <div className="flex min-h-0 flex-1">
       <Sidebar
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
@@ -362,6 +423,8 @@ function App() {
             <BranchLocationsPage
               onBack={() => navigateView('chat')}
               onAskBranch={handleAskTerm}
+              initialBranch={focusedBranch}
+              onConsumeInitialBranch={handleConsumeInitialBranch}
               language={language}
             />
           </div>
@@ -395,6 +458,14 @@ function App() {
                             onReusePrompt={setDraftText}
                             onRegenerate={regenerateLast}
                             onFollowUp={send}
+                            onLocateBranch={
+                              enabledPages?.branches !== false ? handleLocateBranch : undefined
+                            }
+                            onOpenBranchMap={
+                              enabledPages?.branches !== false
+                                ? () => navigateView('branches')
+                                : undefined
+                            }
                             isLatestBot={message.id === lastBotId}
                             isStreaming={isStreaming}
                             language={language}
@@ -442,6 +513,7 @@ function App() {
           supportInfo={supportInfo}
           onOpenAdmin={() => navigateView('admin')}
         />
+      </div>
       </div>
     </div>
   );

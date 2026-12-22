@@ -159,7 +159,9 @@ export const chatAPI = {
               onStart?.(event.session_id);
               break;
             case 'sources':
-              onSources?.(event.sources || []);
+              onSources?.(event.sources || [], {
+                branches: Array.isArray(event.branches) ? event.branches : [],
+              });
               break;
             case 'token':
               onToken?.(event.content || '');
