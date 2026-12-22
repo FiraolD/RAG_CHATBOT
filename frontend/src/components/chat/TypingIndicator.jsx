@@ -8,14 +8,14 @@ const TypingIndicator = () => (
       <Shield className="h-4 w-4 text-white" aria-hidden="true" />
     </div>
     <div
-      className="flex items-center gap-1.5 rounded-2xl rounded-tl-sm border border-slate-200 bg-white px-4 py-3.5 shadow-soft"
+      className="flex items-center gap-1.5 rounded-2xl rounded-tl-sm border border-slate-200 bg-white px-4 py-3.5 shadow-soft dark:border-slate-800 dark:bg-slate-900"
       role="status"
       aria-label="Assistant is typing"
     >
       {[0, 1, 2].map((i) => (
         <span
           key={i}
-          className="h-1.5 w-1.5 animate-dot-bounce rounded-full bg-awash-600"
+          className="h-1.5 w-1.5 animate-dot-bounce rounded-full bg-awash-600 dark:bg-awash-400"
           style={{ animationDelay: `${i * 0.15}s` }}
         />
       ))}

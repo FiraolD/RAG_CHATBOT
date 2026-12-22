@@ -69,12 +69,12 @@ const SourcesSection = ({ sources, t }) => {
   if (!sources?.length) return null;
 
   return (
-    <div className="mt-3 border-t border-slate-100 pt-2.5">
+    <div className="mt-3 border-t border-slate-100 pt-2.5 dark:border-slate-800">
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
-        className="flex items-center gap-1.5 rounded text-xs font-medium text-awash-700 transition hover:text-awash-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
+        className="flex items-center gap-1.5 rounded text-xs font-medium text-awash-700 transition hover:text-awash-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 dark:text-awash-300 dark:hover:text-awash-200"
       >
         <FileText className="h-3.5 w-3.5" aria-hidden="true" />
         <span>
@@ -95,11 +95,11 @@ const SourcesSection = ({ sources, t }) => {
           {sources.map((source, index) => (
             <li
               key={index}
-              className="rounded-lg border border-slate-200/70 bg-slate-50/70 px-3 py-2 text-xs text-slate-600"
+              className="rounded-lg border border-slate-200/70 bg-slate-50/70 px-3 py-2 text-xs text-slate-600 dark:border-slate-700/80 dark:bg-slate-800/70 dark:text-slate-300"
             >
               <p className="line-clamp-3 leading-relaxed">{source.text}</p>
-              <p className="mt-1 flex items-center gap-2 font-mono text-[11px] tabular-nums text-slate-400">
-                <span className="font-sans font-medium text-slate-600">{source.source}</span>
+              <p className="mt-1 flex items-center gap-2 font-mono text-[11px] tabular-nums text-slate-400 dark:text-slate-500">
+                <span className="font-sans font-medium text-slate-600 dark:text-slate-300">{source.source}</span>
                 {typeof source.score === 'number' &&
                   source.score >= 0 &&
                   source.score <= 1 && (
@@ -127,7 +127,7 @@ const FeedbackButtons = ({ message, onFeedback, t }) => {
   return (
     <div className="flex items-center gap-0.5">
       {voted ? (
-        <span className="px-1.5 text-[11px] text-slate-400">
+        <span className="px-1.5 text-[11px] text-slate-400 dark:text-slate-500">
           {t.message.feedbackRecorded}
         </span>
       ) : (
@@ -137,7 +137,7 @@ const FeedbackButtons = ({ message, onFeedback, t }) => {
             aria-label={t.message.helpful}
             title={t.message.helpful}
             onClick={() => onFeedback(message.id, 5)}
-            className="rounded-md p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
+            className="rounded-md p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 dark:hover:bg-slate-800 dark:hover:text-emerald-400"
           >
             <ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -146,7 +146,7 @@ const FeedbackButtons = ({ message, onFeedback, t }) => {
             aria-label={t.message.unhelpful}
             title={t.message.unhelpful}
             onClick={() => onFeedback(message.id, 1)}
-            className="rounded-md p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
+            className="rounded-md p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 dark:hover:bg-slate-800 dark:hover:text-red-400"
           >
             <ThumbsDown className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -235,22 +235,22 @@ const ChatMessage = ({
                 onClick={() => onReusePrompt(message.content)}
                 aria-label={t.message.reusePrompt}
                 title={t.message.reusePrompt}
-                className="mt-1.5 rounded-md p-1.5 text-slate-400 opacity-0 transition hover:bg-slate-200/70 hover:text-slate-700 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
+                className="mt-1.5 rounded-md p-1.5 text-slate-400 opacity-0 transition hover:bg-slate-200/70 hover:text-slate-700 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 dark:hover:bg-slate-800 dark:hover:text-slate-200"
               >
                 <CornerUpLeft className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             )}
-            <div className="rounded-2xl rounded-tr-sm bg-awash-800 px-4 py-2.5 text-white shadow-soft">
+            <div className="rounded-2xl rounded-tr-sm bg-awash-800 px-4 py-2.5 text-white shadow-soft dark:bg-awash-600">
               <p className="whitespace-pre-line text-[0.925rem] leading-relaxed">
                 {message.content}
               </p>
             </div>
           </div>
-          <p className="mt-1 pr-1 font-mono text-[10px] tabular-nums text-slate-400">
+          <p className="mt-1 pr-1 font-mono text-[10px] tabular-nums text-slate-400 dark:text-slate-500">
             {t.message.you} · {time}
           </p>
         </div>
-        <div className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600">
+        <div className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
           <User className="h-4 w-4" aria-hidden="true" />
         </div>
       </div>
@@ -270,26 +270,26 @@ const ChatMessage = ({
 
   return (
     <div className="flex animate-message-in gap-3">
-      <div className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-awash-900 shadow-soft">
+      <div className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-awash-900 shadow-soft dark:bg-awash-700">
         <Shield className="h-4 w-4 text-white" aria-hidden="true" />
       </div>
       <div className="min-w-0 max-w-[88%] flex-1 sm:max-w-[82%]">
-        <div className="rounded-2xl rounded-tl-sm border border-slate-200 bg-white px-4 py-3.5 shadow-soft">
-          <div className="mb-2 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+        <div className="rounded-2xl rounded-tl-sm border border-slate-200 bg-white px-4 py-3.5 shadow-soft dark:border-slate-800 dark:bg-slate-900">
+          <div className="mb-2 flex items-center justify-between gap-2 text-[11px] text-slate-400 dark:text-slate-500">
             <div className="flex items-center gap-1.5">
-              <span className="font-semibold text-slate-700">awashAI</span>
+              <span className="font-semibold text-slate-700 dark:text-slate-200">awashAI</span>
               <span aria-hidden="true">·</span>
               <span className="font-mono tabular-nums">{time}</span>
             </div>
             {message.streaming && (
-              <span className="font-mono text-[10px] text-awash-700">
+              <span className="font-mono text-[10px] text-awash-700 dark:text-awash-300">
                 {t.message.generating}
               </span>
             )}
           </div>
 
           {message.content ? (
-            <div className={`prose-chat ${message.streaming ? 'stream-caret' : ''}`}>
+            <div className={`prose-chat text-slate-800 dark:text-slate-100 ${message.streaming ? 'stream-caret' : ''}`}>
               <ReactMarkdown remarkPlugins={[remarkGfm]}>
                 {message.content}
               </ReactMarkdown>
@@ -297,7 +297,7 @@ const ChatMessage = ({
           ) : null}
 
           {message.partial && (
-            <p className="mt-2 text-xs font-medium text-amber-700">
+            <p className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-400">
               {t.message.interrupted}
             </p>
           )}
@@ -305,18 +305,18 @@ const ChatMessage = ({
           <SourcesSection sources={message.sources} t={t} />
 
           {!message.streaming && message.content && (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 dark:border-slate-800">
               <div className="flex flex-wrap items-center gap-1">
                 <button
                   type="button"
                   onClick={copyToClipboard}
                   aria-label={t.message.copy}
-                  className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
+                  className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                 >
                   {copied ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
-                      <span className="text-emerald-700">{t.message.copied}</span>
+                      <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                      <span className="text-emerald-700 dark:text-emerald-400">{t.message.copied}</span>
                     </>
                   ) : (
                     <>
@@ -333,8 +333,8 @@ const ChatMessage = ({
                     aria-label={speaking ? t.message.stopListening : t.message.listen}
                     className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 ${
                       speaking
-                        ? 'bg-awash-50 font-medium text-awash-800 hover:bg-awash-100'
-                        : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+                        ? 'bg-awash-50 font-medium text-awash-800 hover:bg-awash-100 dark:bg-awash-900/50 dark:text-awash-200 dark:hover:bg-awash-900/70'
+                        : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
                     }`}
                   >
                     {speaking ? (
@@ -357,7 +357,7 @@ const ChatMessage = ({
                     disabled={isStreaming}
                     onClick={onRegenerate}
                     aria-label={t.message.regenerate}
-                    className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
+                    className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                   >
                     <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{t.message.regenerate}</span>
@@ -372,7 +372,7 @@ const ChatMessage = ({
 
         {followUpItems.length > 0 && (
           <div className="mt-2.5 pl-0.5">
-            <p className="mb-1.5 text-[11px] font-medium text-slate-400">
+            <p className="mb-1.5 text-[11px] font-medium text-slate-400 dark:text-slate-500">
               {t.message.nextStepsLabel}
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -381,10 +381,10 @@ const ChatMessage = ({
                   key={item.label}
                   type="button"
                   onClick={() => onFollowUp(item.prompt)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 shadow-soft transition hover:border-awash-300 hover:bg-awash-50/60 hover:text-awash-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 shadow-soft transition hover:border-awash-300 hover:bg-awash-50/60 hover:text-awash-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-awash-700 dark:hover:bg-slate-800 dark:hover:text-awash-300"
                 >
                   <span>{item.label}</span>
-                  <ArrowRight className="h-3 w-3 shrink-0 text-awash-600" aria-hidden="true" />
+                  <ArrowRight className="h-3 w-3 shrink-0 text-awash-600 dark:text-awash-400" aria-hidden="true" />
                 </button>
               ))}
             </div>

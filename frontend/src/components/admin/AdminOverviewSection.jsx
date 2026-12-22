@@ -20,10 +20,10 @@ const AdminOverviewSection = ({ data, loading, onRefresh, onSelectSection, permi
       <div className="space-y-6">
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-24 animate-pulse rounded-xl border border-slate-200 bg-white p-4" />
+            <div key={i} className="h-24 animate-pulse rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900" />
           ))}
         </div>
-        <div className="h-64 animate-pulse rounded-xl border border-slate-200 bg-white" />
+        <div className="h-64 animate-pulse rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900" />
       </div>
     );
   }
@@ -149,10 +149,10 @@ const AdminOverviewSection = ({ data, loading, onRefresh, onSelectSection, permi
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-slate-900">
+          <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-100">
             System Overview & Operations
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Live operational metrics across chatbot sessions, RAG indexing, document scans, and portal access.
           </p>
         </div>
@@ -160,7 +160,7 @@ const AdminOverviewSection = ({ data, loading, onRefresh, onSelectSection, permi
           type="button"
           onClick={onRefresh}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 whitespace-nowrap shrink-0 transition hover:bg-slate-50 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 whitespace-nowrap shrink-0 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
           <span>Refresh Metrics</span>
@@ -177,13 +177,13 @@ const AdminOverviewSection = ({ data, loading, onRefresh, onSelectSection, permi
               type="button"
               disabled={!allowed}
               onClick={() => allowed && onSelectSection?.(kpi.target)}
-              className="rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-awash-300 disabled:cursor-default disabled:hover:border-slate-200"
+              className="rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-awash-300 disabled:cursor-default disabled:hover:border-slate-200 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-awash-600 dark:disabled:hover:border-slate-800"
             >
-              <p className="text-xs font-medium text-slate-500">{kpi.label}</p>
-              <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-slate-900">
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{kpi.label}</p>
+              <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-slate-900 dark:text-slate-100">
                 {kpi.value}
               </p>
-              <p className="mt-1 truncate font-mono text-[11px] tabular-nums text-slate-400">
+              <p className="mt-1 truncate font-mono text-[11px] tabular-nums text-slate-400 dark:text-slate-500">
                 {kpi.sub}
               </p>
             </button>
@@ -193,30 +193,30 @@ const AdminOverviewSection = ({ data, loading, onRefresh, onSelectSection, permi
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Infrastructure & Secret Readiness Table */}
-        <section className="rounded-xl border border-slate-200 bg-white lg:col-span-7">
-          <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
-            <h3 className="text-sm font-semibold text-slate-900">Core Subsystem Health</h3>
-            <span className="font-mono text-xs tabular-nums text-slate-400">
+        <section className="rounded-xl border border-slate-200 bg-white lg:col-span-7 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5 dark:border-slate-800">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Core Subsystem Health</h3>
+            <span className="font-mono text-xs tabular-nums text-slate-400 dark:text-slate-500">
               Uptime {formatUptime(data?.system?.uptimeSeconds)} · {data?.system?.nodeVersion || 'Node'}
             </span>
           </div>
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {healthRows.map((row) => (
               <div key={row.name} className="flex items-center justify-between gap-4 px-5 py-3">
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-slate-800">{row.name}</p>
-                  <p className="mt-0.5 truncate font-mono text-xs text-slate-500">{row.detail}</p>
+                  <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">{row.name}</p>
+                  <p className="mt-0.5 truncate font-mono text-xs text-slate-500 dark:text-slate-400">{row.detail}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5 text-xs font-medium">
                   {row.ok ? (
                     <>
-                      <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-                      <span className="text-emerald-700">Nominal</span>
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                      <span className="text-emerald-700 dark:text-emerald-400">Nominal</span>
                     </>
                   ) : (
                     <>
-                      <AlertTriangle className="h-4 w-4 text-amber-600" aria-hidden="true" />
-                      <span className="text-amber-700">Attention</span>
+                      <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                      <span className="text-amber-700 dark:text-amber-400">Attention</span>
                     </>
                   )}
                 </div>
@@ -224,15 +224,15 @@ const AdminOverviewSection = ({ data, loading, onRefresh, onSelectSection, permi
             ))}
           </div>
 
-          <div className="border-t border-slate-200 bg-slate-50/70 px-5 py-3">
-            <p className="text-[11px] font-medium text-slate-500">Environment Secret Presence</p>
-            <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 font-mono text-xs text-slate-600">
+          <div className="border-t border-slate-200 bg-slate-50/70 px-5 py-3 dark:border-slate-800 dark:bg-slate-950/60">
+            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Environment Secret Presence</p>
+            <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 font-mono text-xs text-slate-600 dark:text-slate-300">
               {Object.entries(secretPresence).map(([key, present]) => (
                 <span key={key} className="inline-flex items-center gap-1">
-                  <span className={present ? 'text-emerald-700 font-semibold' : 'text-slate-400'}>
+                  <span className={present ? 'text-emerald-700 dark:text-emerald-400 font-semibold' : 'text-slate-400 dark:text-slate-500'}>
                     {present ? 'SET' : 'UNSET'}
                   </span>
-                  <span className="text-slate-400">·</span>
+                  <span className="text-slate-400 dark:text-slate-600">·</span>
                   <span>{key}</span>
                 </span>
               ))}
@@ -241,16 +241,16 @@ const AdminOverviewSection = ({ data, loading, onRefresh, onSelectSection, permi
         </section>
 
         {/* 7-Day Message Volume */}
-        <section className="flex flex-col rounded-xl border border-slate-200 bg-white lg:col-span-5">
-          <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
-            <h3 className="text-sm font-semibold text-slate-900">7-Day Message Traffic</h3>
-            <span className="font-mono text-xs tabular-nums text-slate-400">
+        <section className="flex flex-col rounded-xl border border-slate-200 bg-white lg:col-span-5 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5 dark:border-slate-800">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">7-Day Message Traffic</h3>
+            <span className="font-mono text-xs tabular-nums text-slate-400 dark:text-slate-500">
               {daily.length} active days
             </span>
           </div>
           <div className="flex flex-1 flex-col justify-center p-5">
             {daily.length === 0 ? (
-              <p className="py-8 text-center text-xs text-slate-400">
+              <p className="py-8 text-center text-xs text-slate-400 dark:text-slate-500">
                 No conversation messages logged in the past 7 days yet.
               </p>
             ) : (
@@ -259,16 +259,16 @@ const AdminOverviewSection = ({ data, loading, onRefresh, onSelectSection, permi
                   const pct = Math.max(6, Math.round(((Number(d.count) || 0) / maxDaily) * 100));
                   return (
                     <div key={d.day} className="flex items-center gap-3 text-xs">
-                      <span className="w-24 shrink-0 font-mono tabular-nums text-slate-500">
+                      <span className="w-24 shrink-0 font-mono tabular-nums text-slate-500 dark:text-slate-400">
                         {d.day}
                       </span>
-                      <div className="h-2.5 flex-1 overflow-hidden rounded-sm bg-slate-100">
+                      <div className="h-2.5 flex-1 overflow-hidden rounded-sm bg-slate-100 dark:bg-slate-800">
                         <div
-                          className="h-full rounded-sm bg-awash-700"
+                          className="h-full rounded-sm bg-awash-700 dark:bg-awash-500"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
-                      <span className="w-10 shrink-0 text-right font-mono font-semibold tabular-nums text-slate-800">
+                      <span className="w-10 shrink-0 text-right font-mono font-semibold tabular-nums text-slate-800 dark:text-slate-200">
                         {d.count}
                       </span>
                     </div>
@@ -281,10 +281,10 @@ const AdminOverviewSection = ({ data, loading, onRefresh, onSelectSection, permi
       </div>
 
       {/* High-Access Administration Directory */}
-      <section className="border-t border-slate-200 pt-5">
+      <section className="border-t border-slate-200 pt-5 dark:border-slate-800">
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-slate-900">Administration Modules</h3>
-          <span className="text-xs text-slate-500">Direct access across content, pages, and system controls</span>
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Administration Modules</h3>
+          <span className="text-xs text-slate-500 dark:text-slate-400">Direct access across content, pages, and system controls</span>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {pageShortcuts.map((item) => {
@@ -295,16 +295,16 @@ const AdminOverviewSection = ({ data, loading, onRefresh, onSelectSection, permi
                 type="button"
                 disabled={!allowed}
                 onClick={() => allowed && onSelectSection?.(item.id)}
-                className="group flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-awash-300 disabled:cursor-not-allowed disabled:opacity-50"
+                className="group flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-awash-300 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-awash-600"
               >
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-slate-900 group-hover:text-awash-800">
+                  <p className="text-sm font-semibold text-slate-900 group-hover:text-awash-800 dark:text-slate-100 dark:group-hover:text-awash-300">
                     {item.title}
                   </p>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-500">{item.desc}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{item.desc}</p>
                 </div>
                 <ArrowRight
-                  className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-awash-700"
+                  className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-awash-700 dark:text-slate-500 dark:group-hover:text-awash-300"
                   aria-hidden="true"
                 />
               </button>

@@ -21,14 +21,14 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 p-4">
-          <h1 className="text-2xl font-bold text-red-600 mb-2">Application Error</h1>
-          <p className="text-gray-700 mb-4">Something went wrong. Please check the console for details.</p>
-          <pre className="text-left bg-gray-100 p-4 rounded max-w-full overflow-auto max-h-60">
+        <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 p-4 dark:bg-slate-950 dark:text-slate-100">
+          <h1 className="text-2xl font-bold text-red-600 dark:text-red-400 mb-2">Application Error</h1>
+          <p className="text-gray-700 dark:text-slate-300 mb-4">Something went wrong. Please check the console for details.</p>
+          <pre className="text-left bg-gray-100 dark:bg-slate-900 dark:border dark:border-slate-800 dark:text-slate-200 p-4 rounded max-w-full overflow-auto max-h-60">
             {this.state.error?.toString()}
           </pre>
           <button 
-            className="mt-4 px-4 py-2 bg-[#004d99] text-white rounded"
+            className="mt-4 px-4 py-2 bg-[#004d99] hover:bg-[#003d7a] text-white rounded dark:bg-awash-600 dark:hover:bg-awash-500"
             onClick={() => window.location.reload()}
           >
             Refresh Page

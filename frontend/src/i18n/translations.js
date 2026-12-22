@@ -20,6 +20,10 @@ export const TRANSLATIONS = {
       getQuote: 'Get a Quote',
       languageLabel: 'Language',
       callSupport: '24h Hotline',
+      themeLabel: 'Theme',
+      themeLight: 'Light',
+      themeDark: 'Dark',
+      themeSystem: 'System',
     },
     sidebar: {
       newConversation: 'New conversation',
@@ -496,6 +500,10 @@ export const TRANSLATIONS = {
       getQuote: 'አረቦን አስላ',
       languageLabel: 'ቋንቋ',
       callSupport: '24 ሰዓት ስልክ',
+      themeLabel: 'ገጽታ',
+      themeLight: 'ብሩህ',
+      themeDark: 'ጨለማ',
+      themeSystem: 'ስርዓት',
     },
     sidebar: {
       newConversation: 'አዲስ ውይይት',
@@ -962,6 +970,10 @@ export const TRANSLATIONS = {
       getQuote: 'Tilmaama Shallagi',
       languageLabel: 'Afaan',
       callSupport: 'Bilbila 24h',
+      themeLabel: 'Bifa Fuulaa',
+      themeLight: 'Ifaa',
+      themeDark: 'Dukkana',
+      themeSystem: 'Sirna',
     },
     sidebar: {
       newConversation: 'Marii haaraa',

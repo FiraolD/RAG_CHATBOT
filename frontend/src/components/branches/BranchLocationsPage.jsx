@@ -96,7 +96,7 @@ const BranchLocationsPage = ({ onBack, onAskBranch, language = 'en' }) => {
   };
 
   return (
-    <div className="chat-scroll h-full overflow-y-auto bg-slate-50">
+    <div className="chat-scroll h-full overflow-y-auto bg-slate-50 dark:bg-slate-950">
       <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6">
         {/* Top Workspace Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -105,17 +105,17 @@ const BranchLocationsPage = ({ onBack, onAskBranch, language = 'en' }) => {
               <button
                 type="button"
                 onClick={onBack}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-soft transition hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-soft transition hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                 aria-label={t.header.backToChat}
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
             <div>
-              <h1 className="text-lg font-semibold tracking-tight text-slate-900 sm:text-xl">
+              <h1 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-100 sm:text-xl">
                 {bt.title}
               </h1>
-              <p className="mt-0.5 text-xs text-slate-500">{bt.subtitle}</p>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{bt.subtitle}</p>
             </div>
           </div>
 
@@ -123,7 +123,7 @@ const BranchLocationsPage = ({ onBack, onAskBranch, language = 'en' }) => {
             href={sourceUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 whitespace-nowrap shrink-0 shadow-soft transition hover:border-awash-300 hover:text-awash-800"
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 whitespace-nowrap shrink-0 shadow-soft transition hover:border-awash-300 hover:text-awash-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-awash-600 dark:hover:text-awash-300"
           >
             <span>{bt.officialSource}</span>
             <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -134,33 +134,33 @@ const BranchLocationsPage = ({ onBack, onAskBranch, language = 'en' }) => {
         {headOffice && (
           <section
             aria-label={bt.headOfficeLabel}
-            className="rounded-xl border border-slate-200 bg-white p-5"
+            className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
           >
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-awash-900 text-white">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-awash-900 text-white dark:bg-awash-700">
                   <Building2 className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-medium text-slate-500">
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                     {bt.headOfficeLabel} · {counts.all} {bt.locationsLabel}
                   </p>
-                  <h2 className="mt-0.5 text-sm font-semibold text-slate-900 sm:text-base">
+                  <h2 className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-slate-100 sm:text-base">
                     {headOffice.name}
                   </h2>
-                  <p className="mt-0.5 flex items-start gap-1.5 text-xs text-slate-600">
-                    <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-awash-700" aria-hidden="true" />
+                  <p className="mt-0.5 flex items-start gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+                    <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-awash-700 dark:text-awash-400" aria-hidden="true" />
                     <span>{headOffice.address}</span>
                   </p>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-100 pt-3 text-xs lg:border-t-0 lg:pt-0">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-100 pt-3 text-xs lg:border-t-0 lg:pt-0 dark:border-slate-800">
                 {(headOffice.phones || []).map((phone) => (
                   <a
                     key={phone}
                     href={`tel:${phone.replace(/[^+\d]/g, '')}`}
-                    className="inline-flex items-center gap-1.5 font-mono font-semibold tabular-nums text-awash-800 hover:underline whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 font-mono font-semibold tabular-nums text-awash-800 hover:underline whitespace-nowrap dark:text-awash-300"
                   >
                     <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>{phone}</span>
@@ -170,9 +170,9 @@ const BranchLocationsPage = ({ onBack, onAskBranch, language = 'en' }) => {
                   <a
                     key={email}
                     href={`mailto:${email}`}
-                    className="inline-flex items-center gap-1.5 font-mono text-slate-700 hover:text-awash-800 hover:underline whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 font-mono text-slate-700 hover:text-awash-800 hover:underline whitespace-nowrap dark:text-slate-300 dark:hover:text-awash-300"
                   >
-                    <Mail className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                    <Mail className="h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
                     <span>{email}</span>
                   </a>
                 ))}
@@ -186,7 +186,7 @@ const BranchLocationsPage = ({ onBack, onAskBranch, language = 'en' }) => {
           <div
             role="tablist"
             aria-label={bt.filterRegionAria}
-            className="flex items-center gap-1 overflow-x-auto rounded-lg bg-slate-200/70 p-1"
+            className="flex items-center gap-1 overflow-x-auto rounded-lg bg-slate-200/70 p-1 dark:bg-slate-900 dark:border dark:border-slate-800"
           >
             {CATEGORY_TABS.map((tab) => {
               const active = category === tab.id;
@@ -200,12 +200,12 @@ const BranchLocationsPage = ({ onBack, onAskBranch, language = 'en' }) => {
                   onClick={() => setCategory(tab.id)}
                   className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition ${
                     active
-                      ? 'bg-white text-slate-900 shadow-soft'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-white text-slate-900 shadow-soft dark:bg-slate-800 dark:text-slate-100'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                   }`}
                 >
                   <span>{bt[tab.key]}</span>
-                  <span className="font-mono text-[11px] tabular-nums text-slate-400">
+                  <span className="font-mono text-[11px] tabular-nums text-slate-400 dark:text-slate-500">
                     {count}
                   </span>
                 </button>
@@ -215,7 +215,7 @@ const BranchLocationsPage = ({ onBack, onAskBranch, language = 'en' }) => {
 
           <div className="relative w-full sm:max-w-xs">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+              className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500"
               aria-hidden="true"
             />
             <input
@@ -224,7 +224,7 @@ const BranchLocationsPage = ({ onBack, onAskBranch, language = 'en' }) => {
               onChange={(e) => setSearch(e.target.value)}
               placeholder={bt.searchPlaceholder}
               aria-label={bt.searchPlaceholder}
-              className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-awash-500 focus:outline-none focus:ring-2 focus:ring-awash-100"
+              className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-awash-500 focus:outline-none focus:ring-2 focus:ring-awash-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-awash-500 dark:focus:ring-awash-900/40"
             />
           </div>
         </div>
@@ -235,35 +235,35 @@ const BranchLocationsPage = ({ onBack, onAskBranch, language = 'en' }) => {
             {Array.from({ length: 6 }).map((_, idx) => (
               <div
                 key={idx}
-                className="h-52 animate-pulse rounded-xl border border-slate-200 bg-white p-5"
+                className="h-52 animate-pulse rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
               />
             ))}
           </div>
         ) : error ? (
-          <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-red-200 bg-white px-6 py-10 text-center">
-            <AlertCircle className="h-7 w-7 text-red-600" aria-hidden="true" />
-            <p className="text-sm font-medium text-slate-800">{error}</p>
+          <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-red-200 bg-white px-6 py-10 text-center dark:border-red-900/60 dark:bg-slate-900">
+            <AlertCircle className="h-7 w-7 text-red-600 dark:text-red-400" aria-hidden="true" />
+            <p className="text-sm font-medium text-slate-800 dark:text-slate-200">{error}</p>
             <button
               type="button"
               onClick={loadDirectory}
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-awash-800 px-4 text-xs font-semibold text-white transition hover:bg-awash-900"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-awash-800 px-4 text-xs font-semibold text-white transition hover:bg-awash-900 dark:bg-awash-600 dark:hover:bg-awash-500"
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{bt.retry}</span>
             </button>
           </div>
         ) : filteredBranches.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-6 py-12 text-center">
-            <MapPin className="h-7 w-7 text-slate-300" aria-hidden="true" />
-            <p className="text-sm font-medium text-slate-800">{bt.emptyTitle}</p>
-            <p className="text-xs text-slate-500">{bt.emptyHint}</p>
+          <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-6 py-12 text-center dark:border-slate-800 dark:bg-slate-900">
+            <MapPin className="h-7 w-7 text-slate-300 dark:text-slate-600" aria-hidden="true" />
+            <p className="text-sm font-medium text-slate-800 dark:text-slate-200">{bt.emptyTitle}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{bt.emptyHint}</p>
             <button
               type="button"
               onClick={() => {
                 setCategory('all');
                 setSearch('');
               }}
-              className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+              className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               {bt.resetFilters}
             </button>
@@ -273,22 +273,22 @@ const BranchLocationsPage = ({ onBack, onAskBranch, language = 'en' }) => {
             {filteredBranches.map((branch) => (
               <article
                 key={branch.id}
-                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 transition hover:border-awash-300"
+                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 transition hover:border-awash-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-awash-600"
               >
                 <div className="space-y-3">
                   <div>
-                    <p className="text-[11px] font-medium text-slate-400">
+                    <p className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
                       {formatCategoryLabel(branch.category)}
                     </p>
-                    <h2 className="mt-0.5 text-sm font-semibold text-slate-900">
+                    <h2 className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-slate-100">
                       {branch.name}
                     </h2>
                   </div>
 
                   {/* Physical Location */}
-                  <div className="flex items-start gap-2 text-xs text-slate-600">
+                  <div className="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300">
                     <MapPin
-                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-awash-700"
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-awash-700 dark:text-awash-400"
                       aria-hidden="true"
                     />
                     <span className="leading-relaxed">
@@ -297,14 +297,14 @@ const BranchLocationsPage = ({ onBack, onAskBranch, language = 'en' }) => {
                   </div>
 
                   {/* Branch Manager */}
-                  <div className="flex items-start gap-2 border-t border-slate-100 pt-2.5 text-xs">
+                  <div className="flex items-start gap-2 border-t border-slate-100 pt-2.5 text-xs dark:border-slate-800">
                     <UserCheck
-                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500"
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500 dark:text-slate-400"
                       aria-hidden="true"
                     />
                     <div className="min-w-0">
-                      <span className="text-[11px] text-slate-400">{bt.managerLabel}</span>
-                      <p className="truncate font-semibold text-slate-800">
+                      <span className="text-[11px] text-slate-400 dark:text-slate-500">{bt.managerLabel}</span>
+                      <p className="truncate font-semibold text-slate-800 dark:text-slate-200">
                         {branch.manager || bt.branchDeskFallback}
                       </p>
                     </div>
@@ -312,11 +312,11 @@ const BranchLocationsPage = ({ onBack, onAskBranch, language = 'en' }) => {
 
                   {/* Direct Phones & Email */}
                   {(branch.phones?.length > 0 || branch.emails?.length > 0) && (
-                    <div className="space-y-1.5 border-t border-slate-100 pt-2.5 text-xs">
+                    <div className="space-y-1.5 border-t border-slate-100 pt-2.5 text-xs dark:border-slate-800">
                       {branch.phones?.length > 0 && (
                         <div className="flex items-start gap-2">
                           <Phone
-                            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-awash-700"
+                            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-awash-700 dark:text-awash-400"
                             aria-hidden="true"
                           />
                           <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono tabular-nums">
@@ -324,7 +324,7 @@ const BranchLocationsPage = ({ onBack, onAskBranch, language = 'en' }) => {
                               <a
                                 key={phone}
                                 href={`tel:${phone.replace(/[^+\d]/g, '')}`}
-                                className="font-medium text-awash-800 hover:underline whitespace-nowrap"
+                                className="font-medium text-awash-800 hover:underline whitespace-nowrap dark:text-awash-300"
                               >
                                 {phone}
                               </a>
@@ -336,7 +336,7 @@ const BranchLocationsPage = ({ onBack, onAskBranch, language = 'en' }) => {
                       {branch.emails?.length > 0 && (
                         <div className="flex items-start gap-2">
                           <Mail
-                            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400"
+                            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-slate-500"
                             aria-hidden="true"
                           />
                           <div className="min-w-0 space-y-0.5">
@@ -344,7 +344,7 @@ const BranchLocationsPage = ({ onBack, onAskBranch, language = 'en' }) => {
                               <a
                                 key={email}
                                 href={`mailto:${email}`}
-                                className="block truncate font-mono text-slate-600 hover:text-awash-800 hover:underline"
+                                className="block truncate font-mono text-slate-600 hover:text-awash-800 hover:underline dark:text-slate-300 dark:hover:text-awash-300"
                               >
                                 {email}
                               </a>
@@ -357,11 +357,11 @@ const BranchLocationsPage = ({ onBack, onAskBranch, language = 'en' }) => {
                 </div>
 
                 {onAskBranch && (
-                  <div className="mt-4 border-t border-slate-100 pt-3">
+                  <div className="mt-4 border-t border-slate-100 pt-3 dark:border-slate-800">
                     <button
                       type="button"
                       onClick={() => onAskBranch(buildBranchPrompt(branch))}
-                      className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700 whitespace-nowrap transition hover:border-awash-300 hover:bg-awash-50 hover:text-awash-900"
+                      className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700 whitespace-nowrap transition hover:border-awash-300 hover:bg-awash-50 hover:text-awash-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-awash-600 dark:hover:bg-slate-700 dark:hover:text-white"
                     >
                       <MessageSquare className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>{bt.askAssistant}</span>

@@ -140,16 +140,16 @@ const AdminPagesAccessSection = ({ currentAdmin, permissions = [] }) => {
   };
 
   if (loading && !pageAccess) {
-    return <div className="h-72 animate-pulse rounded-xl border border-slate-200 bg-white" />;
+    return <div className="h-72 animate-pulse rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900" />;
   }
 
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold tracking-tight text-slate-900">
+        <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-100">
           Pages & Access Administration
         </h2>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-slate-500 dark:text-slate-400">
           Control which public chatbot pages and languages are accessible, configure maintenance notices, and manage admin team roles.
         </p>
       </div>
@@ -159,8 +159,8 @@ const AdminPagesAccessSection = ({ currentAdmin, permissions = [] }) => {
           role="status"
           className={`flex items-center gap-2 rounded-lg border px-3.5 py-2.5 text-xs ${
             statusMsg.type === 'error'
-              ? 'border-red-200 bg-red-50 text-red-800'
-              : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+              ? 'border-red-200 bg-red-50 text-red-800 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300'
+              : 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300'
           }`}
         >
           {statusMsg.type === 'error' ? (
@@ -176,19 +176,19 @@ const AdminPagesAccessSection = ({ currentAdmin, permissions = [] }) => {
       {pageAccess && (
         <form
           onSubmit={handleSavePageAccess}
-          className="rounded-xl border border-slate-200 bg-white"
+          className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5 dark:border-slate-800">
             <div>
-              <h3 className="text-sm font-semibold text-slate-900">Public Portal Page Access</h3>
-              <p className="text-xs text-slate-500">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Public Portal Page Access</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Changes immediately govern navigation links and route access in the customer portal.
               </p>
             </div>
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-awash-800 px-3.5 py-2 text-xs font-semibold text-white whitespace-nowrap shrink-0 transition hover:bg-awash-900 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-awash-800 px-3.5 py-2 text-xs font-semibold text-white whitespace-nowrap shrink-0 transition hover:bg-awash-900 disabled:opacity-50 dark:bg-awash-600 dark:hover:bg-awash-500"
             >
               <Save className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{saving ? 'Saving...' : 'Save Page Access'}</span>
@@ -197,18 +197,18 @@ const AdminPagesAccessSection = ({ currentAdmin, permissions = [] }) => {
 
           <div className="grid grid-cols-1 gap-6 p-5 lg:grid-cols-2">
             <div className="space-y-3">
-              <p className="text-xs font-semibold text-slate-700">Customer Pages</p>
-              <div className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+              <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">Customer Pages</p>
+              <div className="divide-y divide-slate-100 rounded-lg border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
                 {PAGE_ITEMS.map((item) => {
                   const enabled = Boolean(pageAccess.pages?.[item.id]);
                   return (
                     <label
                       key={item.id}
-                      className="flex cursor-pointer items-center justify-between gap-4 px-4 py-3 hover:bg-slate-50/70"
+                      className="flex cursor-pointer items-center justify-between gap-4 px-4 py-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/50"
                     >
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-slate-800">{item.label}</p>
-                        <p className="text-[11px] text-slate-500">{item.desc}</p>
+                        <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">{item.label}</p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">{item.desc}</p>
                       </div>
                       <input
                         type="checkbox"
@@ -219,7 +219,7 @@ const AdminPagesAccessSection = ({ currentAdmin, permissions = [] }) => {
                             pages: { ...prev.pages, [item.id]: e.target.checked },
                           }))
                         }
-                        className="h-4 w-4 rounded border-slate-300 text-awash-800 focus:ring-awash-500"
+                        className="h-4 w-4 rounded border-slate-300 text-awash-800 focus:ring-awash-500 dark:border-slate-600 dark:bg-slate-950"
                       />
                     </label>
                   );
@@ -229,16 +229,16 @@ const AdminPagesAccessSection = ({ currentAdmin, permissions = [] }) => {
 
             <div className="space-y-4">
               <div>
-                <p className="text-xs font-semibold text-slate-700">Available Languages & Default</p>
+                <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">Available Languages & Default</p>
                 <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
                   {LANG_ITEMS.map((lang) => {
                     const enabled = Boolean(pageAccess.languages?.[lang.id]);
                     return (
                       <label
                         key={lang.id}
-                        className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs"
+                        className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-950/40"
                       >
-                        <span className="font-medium text-slate-800">{lang.label}</span>
+                        <span className="font-medium text-slate-800 dark:text-slate-200">{lang.label}</span>
                         <input
                           type="checkbox"
                           checked={enabled}
@@ -248,14 +248,14 @@ const AdminPagesAccessSection = ({ currentAdmin, permissions = [] }) => {
                               languages: { ...prev.languages, [lang.id]: e.target.checked },
                             }))
                           }
-                          className="h-4 w-4 rounded border-slate-300 text-awash-800 focus:ring-awash-500"
+                          className="h-4 w-4 rounded border-slate-300 text-awash-800 focus:ring-awash-500 dark:border-slate-600 dark:bg-slate-950"
                         />
                       </label>
                     );
                   })}
                 </div>
                 <div className="mt-3">
-                  <label htmlFor="default-lang-select" className="block text-xs font-medium text-slate-600">
+                  <label htmlFor="default-lang-select" className="block text-xs font-medium text-slate-600 dark:text-slate-300">
                     Default Portal Language
                   </label>
                   <select
@@ -264,7 +264,7 @@ const AdminPagesAccessSection = ({ currentAdmin, permissions = [] }) => {
                     onChange={(e) =>
                       setPageAccess((prev) => ({ ...prev, defaultLanguage: e.target.value }))
                     }
-                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-awash-500 focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-awash-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                   >
                     {LANG_ITEMS.map((lang) => (
                       <option key={lang.id} value={lang.id}>
@@ -275,10 +275,10 @@ const AdminPagesAccessSection = ({ currentAdmin, permissions = [] }) => {
                 </div>
               </div>
 
-              <div className="border-t border-slate-200 pt-3">
+              <div className="border-t border-slate-200 pt-3 dark:border-slate-800">
                 <label className="flex cursor-pointer items-center justify-between gap-3">
-                  <span className="flex items-center gap-2 text-xs font-semibold text-slate-800">
-                    <Power className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
+                  <span className="flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    <Power className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
                     Enable Maintenance Mode (Locks public chat & tools)
                   </span>
                   <input
@@ -287,7 +287,7 @@ const AdminPagesAccessSection = ({ currentAdmin, permissions = [] }) => {
                     onChange={(e) =>
                       setPageAccess((prev) => ({ ...prev, maintenanceMode: e.target.checked }))
                     }
-                    className="h-4 w-4 rounded border-slate-300 text-awash-800 focus:ring-awash-500"
+                    className="h-4 w-4 rounded border-slate-300 text-awash-800 focus:ring-awash-500 dark:border-slate-600 dark:bg-slate-950"
                   />
                 </label>
                 <textarea
@@ -297,12 +297,12 @@ const AdminPagesAccessSection = ({ currentAdmin, permissions = [] }) => {
                     setPageAccess((prev) => ({ ...prev, maintenanceMessage: e.target.value }))
                   }
                   placeholder="Message displayed during maintenance..."
-                  className="mt-2 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-awash-500 focus:outline-none"
+                  className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-awash-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500"
                 />
               </div>
 
               <div>
-                <label htmlFor="announcement-banner" className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="announcement-banner" className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
                   Live Customer Announcement Banner (optional)
                 </label>
                 <input
@@ -313,7 +313,7 @@ const AdminPagesAccessSection = ({ currentAdmin, permissions = [] }) => {
                     setPageAccess((prev) => ({ ...prev, announcementBanner: e.target.value }))
                   }
                   placeholder="e.g., Holiday hours notice or urgent claim hotline reminder..."
-                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-awash-500 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-awash-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500"
                 />
               </div>
             </div>
@@ -322,16 +322,16 @@ const AdminPagesAccessSection = ({ currentAdmin, permissions = [] }) => {
       )}
 
       {/* RBAC Permission Matrix */}
-      <section className="rounded-xl border border-slate-200 bg-white">
-        <div className="border-b border-slate-200 px-5 py-3.5">
-          <h3 className="text-sm font-semibold text-slate-900">Admin Role Permission Matrix</h3>
-          <p className="text-xs text-slate-500">
+      <section className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <div className="border-b border-slate-200 px-5 py-3.5 dark:border-slate-800">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Admin Role Permission Matrix</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Server-verified module permissions assigned to each administrator role.
           </p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
+            <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-300">
               <tr>
                 <th className="px-4 py-2.5">Role</th>
                 {Object.entries(PERMISSION_LABELS).map(([permKey, label]) => (
@@ -341,20 +341,20 @@ const AdminPagesAccessSection = ({ currentAdmin, permissions = [] }) => {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {roles.map((role) => {
                 const granted = rolePermissions[role] || [];
                 return (
-                  <tr key={role} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-2.5 font-mono font-semibold text-slate-800 whitespace-nowrap">
+                  <tr key={role} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                    <td className="px-4 py-2.5 font-mono font-semibold text-slate-800 whitespace-nowrap dark:text-slate-200">
                       {role}
                     </td>
                     {Object.keys(PERMISSION_LABELS).map((permKey) => (
                       <td key={permKey} className="px-3 py-2.5 text-center font-mono">
                         {granted.includes(permKey) ? (
-                          <span className="font-semibold text-emerald-700">YES</span>
+                          <span className="font-semibold text-emerald-700 dark:text-emerald-400">YES</span>
                         ) : (
-                          <span className="text-slate-300">—</span>
+                          <span className="text-slate-300 dark:text-slate-600">—</span>
                         )}
                       </td>
                     ))}
@@ -368,17 +368,17 @@ const AdminPagesAccessSection = ({ currentAdmin, permissions = [] }) => {
 
       {/* Admin Accounts Management */}
       {canManageTeam && (
-        <section className="rounded-xl border border-slate-200 bg-white">
-          <div className="border-b border-slate-200 px-5 py-3.5">
-            <h3 className="text-sm font-semibold text-slate-900">Administrator Accounts</h3>
-            <p className="text-xs text-slate-500">
+        <section className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+          <div className="border-b border-slate-200 px-5 py-3.5 dark:border-slate-800">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Administrator Accounts</h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Provision staff credentials, assign least-privilege roles, or suspend access.
             </p>
           </div>
 
           <form
             onSubmit={handleCreateUser}
-            className="grid grid-cols-1 gap-3 border-b border-slate-200 bg-slate-50/60 p-4 sm:grid-cols-2 lg:grid-cols-5"
+            className="grid grid-cols-1 gap-3 border-b border-slate-200 bg-slate-50/60 p-4 sm:grid-cols-2 lg:grid-cols-5 dark:border-slate-800 dark:bg-slate-950/60"
           >
             <input
               type="text"
@@ -386,7 +386,7 @@ const AdminPagesAccessSection = ({ currentAdmin, permissions = [] }) => {
               onChange={(e) => setNewName(e.target.value)}
               placeholder="Full name"
               required
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-awash-500 focus:outline-none"
+              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-awash-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
             <input
               type="email"
@@ -394,12 +394,12 @@ const AdminPagesAccessSection = ({ currentAdmin, permissions = [] }) => {
               onChange={(e) => setNewEmail(e.target.value)}
               placeholder="staff@awashinsurance.com"
               required
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-awash-500 focus:outline-none"
+              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-awash-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
             <select
               value={newRole}
               onChange={(e) => setNewRole(e.target.value)}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-awash-500 focus:outline-none"
+              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-awash-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             >
               {roles.map((r) => (
                 <option key={r} value={r}>
@@ -414,12 +414,12 @@ const AdminPagesAccessSection = ({ currentAdmin, permissions = [] }) => {
               placeholder="Password (min. 8 chars)"
               minLength={8}
               required
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-awash-500 focus:outline-none"
+              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-awash-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
             <button
               type="submit"
               disabled={creatingUser}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-awash-800 px-3 py-2 text-xs font-semibold text-white whitespace-nowrap transition hover:bg-awash-900 disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-awash-800 px-3 py-2 text-xs font-semibold text-white whitespace-nowrap transition hover:bg-awash-900 disabled:opacity-50 dark:bg-awash-600 dark:hover:bg-awash-500"
             >
               <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{creatingUser ? 'Adding...' : 'Add Admin'}</span>
@@ -427,13 +427,13 @@ const AdminPagesAccessSection = ({ currentAdmin, permissions = [] }) => {
           </form>
 
           {users.length === 0 ? (
-            <p className="px-5 py-6 text-center text-xs text-slate-400">
+            <p className="px-5 py-6 text-center text-xs text-slate-400 dark:text-slate-500">
               No database administrator accounts recorded yet.
             </p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
+                <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-300">
                   <tr>
                     <th className="px-4 py-2.5">Account</th>
                     <th className="px-4 py-2.5">Role</th>
@@ -442,26 +442,26 @@ const AdminPagesAccessSection = ({ currentAdmin, permissions = [] }) => {
                     <th className="px-4 py-2.5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {users.map((u) => {
                     const isSelf = currentAdmin?.id === u.id;
                     return (
-                      <tr key={u.id} className="hover:bg-slate-50/70">
+                      <tr key={u.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
                         <td className="px-4 py-2.5">
-                          <p className="font-semibold text-slate-800">
+                          <p className="font-semibold text-slate-800 dark:text-slate-200">
                             {u.displayName}{' '}
                             {isSelf && (
-                              <span className="font-mono text-[10px] text-awash-700">(you)</span>
+                              <span className="font-mono text-[10px] text-awash-700 dark:text-awash-300">(you)</span>
                             )}
                           </p>
-                          <p className="font-mono text-[11px] text-slate-500">{u.email}</p>
+                          <p className="font-mono text-[11px] text-slate-500 dark:text-slate-400">{u.email}</p>
                         </td>
                         <td className="px-4 py-2.5">
                           <select
                             aria-label={`Role for ${u.email}`}
                             value={u.role}
                             onChange={(e) => handleUpdateUser(u.id, { role: e.target.value })}
-                            className="rounded border border-slate-200 bg-white px-2 py-1 font-mono text-xs text-slate-800"
+                            className="rounded border border-slate-200 bg-white px-2 py-1 font-mono text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
                           >
                             {roles.map((r) => (
                               <option key={r} value={r}>
@@ -481,15 +481,15 @@ const AdminPagesAccessSection = ({ currentAdmin, permissions = [] }) => {
                             }
                             className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium disabled:opacity-50 ${
                               u.status === 'active'
-                                ? 'text-emerald-700 hover:bg-emerald-50'
-                                : 'text-amber-700 hover:bg-amber-50'
+                                ? 'text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/40'
+                                : 'text-amber-700 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-950/40'
                             }`}
                           >
                             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>{u.status === 'active' ? 'Active' : 'Suspended'}</span>
                           </button>
                         </td>
-                        <td className="px-4 py-2.5 font-mono text-[11px] tabular-nums text-slate-500">
+                        <td className="px-4 py-2.5 font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
                           {u.lastLoginAt ? u.lastLoginAt.slice(0, 16).replace('T', ' ') : 'Never'}
                         </td>
                         <td className="px-4 py-2.5 text-right">
@@ -506,7 +506,7 @@ const AdminPagesAccessSection = ({ currentAdmin, permissions = [] }) => {
                                 <button
                                   type="button"
                                   onClick={() => setConfirmDeleteId(null)}
-                                  className="rounded border border-slate-200 px-2 py-1 text-[11px] text-slate-600 hover:bg-slate-100"
+                                  className="rounded border border-slate-200 px-2 py-1 text-[11px] text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                                 >
                                   Cancel
                                 </button>
@@ -516,7 +516,7 @@ const AdminPagesAccessSection = ({ currentAdmin, permissions = [] }) => {
                                 type="button"
                                 onClick={() => setConfirmDeleteId(u.id)}
                                 aria-label={`Delete ${u.email}`}
-                                className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                                className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:text-slate-500 dark:hover:bg-red-950/50 dark:hover:text-red-400"
                               >
                                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                               </button>

@@ -142,12 +142,12 @@ const Composer = ({
         event.preventDefault();
         submit();
       }}
-      className="bg-white"
+      className="bg-white dark:bg-slate-900"
     >
       <div className="mx-auto max-w-3xl px-4 pt-2 pb-2.5">
         <div
-          className={`relative rounded-xl border bg-white shadow-soft transition focus-within:border-awash-400 focus-within:ring-2 focus-within:ring-awash-100 ${
-            overLimit ? 'border-red-300' : 'border-slate-300'
+          className={`relative rounded-xl border bg-white shadow-soft transition focus-within:border-awash-400 focus-within:ring-2 focus-within:ring-awash-100 dark:bg-slate-900 dark:focus-within:border-awash-500 dark:focus-within:ring-awash-900/50 ${
+            overLimit ? 'border-red-300 dark:border-red-700' : 'border-slate-300 dark:border-slate-700'
           }`}
         >
           <textarea
@@ -162,28 +162,28 @@ const Composer = ({
                 : t.composer.placeholder
             }
             aria-label="Message"
-            className="max-h-36 w-full resize-none bg-transparent px-3.5 pt-3 pb-1.5 text-[0.925rem] leading-relaxed text-slate-800 placeholder:text-slate-400 focus:outline-none"
+            className="max-h-36 w-full resize-none bg-transparent px-3.5 pt-3 pb-1.5 text-[0.925rem] leading-relaxed text-slate-800 placeholder:text-slate-400 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500"
           />
 
-          <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-2.5 py-1.5">
+          <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-2.5 py-1.5 dark:border-slate-800">
             <div className="flex items-center gap-1" ref={menuRef}>
               <div className="relative">
                 <button
                   type="button"
                   onClick={() => setTemplatesOpen((prev) => !prev)}
                   aria-expanded={templatesOpen}
-                  className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-slate-600 whitespace-nowrap transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
+                  className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-slate-600 whitespace-nowrap transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
                 >
-                  <ListPlus className="h-3.5 w-3.5 text-awash-700" aria-hidden="true" />
+                  <ListPlus className="h-3.5 w-3.5 text-awash-700 dark:text-awash-400" aria-hidden="true" />
                   <span>{t.composer.templates}</span>
                 </button>
 
                 {templatesOpen && (
                   <div
                     role="menu"
-                    className="absolute bottom-full left-0 z-40 mb-2 w-72 rounded-xl border border-slate-200 bg-white p-1.5 shadow-card"
+                    className="absolute bottom-full left-0 z-40 mb-2 w-72 rounded-xl border border-slate-200 bg-white p-1.5 shadow-card dark:border-slate-700 dark:bg-slate-900"
                   >
-                    <p className="px-2.5 py-1 text-[11px] font-semibold text-slate-400">
+                    <p className="px-2.5 py-1 text-[11px] font-semibold text-slate-400 dark:text-slate-500">
                       {t.composer.templatesHeader}
                     </p>
                     {t.composer.promptTemplates.map((tpl) => (
@@ -192,12 +192,12 @@ const Composer = ({
                         type="button"
                         role="menuitem"
                         onClick={() => insertTemplate(tpl.text)}
-                        className="flex w-full flex-col rounded-lg px-2.5 py-2 text-left transition hover:bg-awash-50"
+                        className="flex w-full flex-col rounded-lg px-2.5 py-2 text-left transition hover:bg-awash-50 dark:hover:bg-slate-800"
                       >
-                        <span className="text-xs font-semibold text-slate-800">
+                        <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">
                           {tpl.label}
                         </span>
-                        <span className="mt-0.5 line-clamp-1 text-[11px] text-slate-500">
+                        <span className="mt-0.5 line-clamp-1 text-[11px] text-slate-500 dark:text-slate-400">
                           {tpl.text}
                         </span>
                       </button>
@@ -210,9 +210,9 @@ const Composer = ({
                 <button
                   type="button"
                   onClick={onOpenQuote}
-                  className="hidden h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-slate-600 whitespace-nowrap transition hover:bg-slate-100 hover:text-awash-800 sm:flex focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
+                  className="hidden h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-slate-600 whitespace-nowrap transition hover:bg-slate-100 hover:text-awash-800 sm:flex focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-awash-300"
                 >
-                  <Calculator className="h-3.5 w-3.5 text-awash-700" aria-hidden="true" />
+                  <Calculator className="h-3.5 w-3.5 text-awash-700 dark:text-awash-400" aria-hidden="true" />
                   <span>{t.composer.estimateQuote}</span>
                 </button>
               )}
@@ -221,9 +221,9 @@ const Composer = ({
                 <button
                   type="button"
                   onClick={onOpenDocuments}
-                  className="hidden h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-slate-600 whitespace-nowrap transition hover:bg-slate-100 hover:text-awash-800 md:flex focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
+                  className="hidden h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-slate-600 whitespace-nowrap transition hover:bg-slate-100 hover:text-awash-800 md:flex focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-awash-300"
                 >
-                  <Paperclip className="h-3.5 w-3.5 text-awash-700" aria-hidden="true" />
+                  <Paperclip className="h-3.5 w-3.5 text-awash-700 dark:text-awash-400" aria-hidden="true" />
                   <span>{t.composer.analyzeFile}</span>
                 </button>
               )}
@@ -233,7 +233,7 @@ const Composer = ({
               {showCounter && (
                 <span
                   className={`font-mono text-[11px] tabular-nums ${
-                    overLimit ? 'font-medium text-red-600' : 'text-slate-400'
+                    overLimit ? 'font-medium text-red-600 dark:text-red-400' : 'text-slate-400 dark:text-slate-500'
                   }`}
                   aria-live="polite"
                 >
@@ -249,8 +249,8 @@ const Composer = ({
                   title={listening ? t.composer.voiceStop : t.composer.voiceStart}
                   className={`flex h-8 w-8 items-center justify-center rounded-lg border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 ${
                     listening
-                      ? 'border-red-300 bg-red-50 text-red-600'
-                      : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+                      ? 'border-red-300 bg-red-50 text-red-600 dark:border-red-800 dark:bg-red-950/50 dark:text-red-400'
+                      : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-100'
                   }`}
                 >
                   {listening ? (
@@ -266,7 +266,7 @@ const Composer = ({
                   type="button"
                   onClick={onStop}
                   aria-label={t.composer.stop}
-                  className="flex h-8 items-center gap-1.5 rounded-lg bg-slate-800 px-3 text-xs font-medium text-white shadow-soft transition hover:bg-slate-700 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
+                  className="flex h-8 items-center gap-1.5 rounded-lg bg-slate-800 px-3 text-xs font-medium text-white shadow-soft transition hover:bg-slate-700 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 dark:bg-slate-700 dark:hover:bg-slate-600"
                 >
                   <Square className="h-3 w-3 fill-current" aria-hidden="true" />
                   <span>{t.composer.stop}</span>
@@ -276,7 +276,7 @@ const Composer = ({
                   type="submit"
                   disabled={!value.trim() || overLimit}
                   aria-label={t.composer.send}
-                  className="flex h-8 items-center gap-1.5 rounded-lg bg-awash-800 px-3 text-xs font-medium text-white shadow-soft transition hover:bg-awash-900 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"
+                  className="flex h-8 items-center gap-1.5 rounded-lg bg-awash-800 px-3 text-xs font-medium text-white shadow-soft transition hover:bg-awash-900 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none dark:bg-awash-600 dark:hover:bg-awash-500 dark:disabled:bg-slate-800 dark:disabled:text-slate-600"
                 >
                   <span>{t.composer.send}</span>
                   <Send className="h-3.5 w-3.5" aria-hidden="true" />
@@ -286,7 +286,7 @@ const Composer = ({
           </div>
         </div>
 
-        <div className="mt-1.5 flex items-center justify-between px-1 text-[11px] text-slate-400">
+        <div className="mt-1.5 flex items-center justify-between px-1 text-[11px] text-slate-400 dark:text-slate-500">
           <span>{t.composer.hintLeft}</span>
           <span className="hidden sm:inline">{t.composer.hintRight}</span>
         </div>

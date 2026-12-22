@@ -26,7 +26,7 @@ const ErrorBanner = ({ error, rateLimitUntil, onDismiss, language = 'en' }) => {
   const variants = {
     'rate-limit': {
       icon: Clock,
-      classes: 'border-amber-200 bg-amber-50 text-amber-800',
+      classes: 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/80 dark:bg-amber-950/60 dark:text-amber-300',
       title: t.errors.rateLimitTitle,
       body:
         retrySeconds > 0
@@ -35,7 +35,7 @@ const ErrorBanner = ({ error, rateLimitUntil, onDismiss, language = 'en' }) => {
     },
     unavailable: {
       icon: AlertTriangle,
-      classes: 'border-red-200 bg-red-50 text-red-700',
+      classes: 'border-red-200 bg-red-50 text-red-700 dark:border-red-900/80 dark:bg-red-950/60 dark:text-red-300',
       title: t.errors.unavailableTitle,
       body:
         error.detail ||
@@ -43,13 +43,13 @@ const ErrorBanner = ({ error, rateLimitUntil, onDismiss, language = 'en' }) => {
     },
     unauthorized: {
       icon: AlertTriangle,
-      classes: 'border-red-200 bg-red-50 text-red-700',
+      classes: 'border-red-200 bg-red-50 text-red-700 dark:border-red-900/80 dark:bg-red-950/60 dark:text-red-300',
       title: t.errors.unauthorizedTitle,
       body: t.errors.unauthorizedBody,
     },
     network: {
       icon: WifiOff,
-      classes: 'border-slate-200 bg-slate-50 text-slate-600',
+      classes: 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
       title: t.errors.networkTitle,
       body: t.errors.networkBody,
     },
