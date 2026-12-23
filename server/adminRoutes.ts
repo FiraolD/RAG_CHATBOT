@@ -8,6 +8,7 @@ import {
   claimInitialAdmin,
   extractBearerToken,
   hashPassword,
+  isAdminSessionSecretConfigured,
   isAdminSetupRequired,
   issueAdminToken,
   requireAdminAuth,
@@ -17,6 +18,7 @@ import {
   type AdminRole,
   type AuthenticatedAdminRequest,
 } from './adminAuth.ts';
+import { cacheInvalidateNamespace, checkDistributedRateLimit, pingRedis } from './cacheAndRateLimit.ts';
 import { knowledgeBase } from './knowledgeBase.ts';
 import {
   createBranchAdmin,
@@ -27,6 +29,7 @@ import {
   updateHeadOfficeAdmin,
 } from './branchDirectory.ts';
 import { getActiveLlmProvider, hasConfiguredLlm, type SupportedLanguage } from './llm.ts';
+import { getObservabilitySnapshot } from './observability.ts';
 import { FLOWS } from './quoteEngine.ts';
 import {
   getAiConfig,
@@ -38,7 +41,8 @@ import {
   savePageAccessConfig,
   saveQuoteConfig,
 } from './runtimeConfig.ts';
-import { checkRateLimit } from './store.ts';
+import { getAllowedOrigins, getConfiguredApiKeys } from './security.ts';
+import { pingDatabase } from '../src/db/index.ts';
 import {
   createAdminUser,
   createKnowledgeEntry,
@@ -57,6 +61,7 @@ import {
   listAllFeedbackAdmin,
   listAuditLogs,
   listKnowledgeEntries,
+  purgeExpiredRecords,
   updateAdminUser,
   updateKnowledgeEntry,
 } from '../src/db/repository.ts';
@@ -80,6 +85,21 @@ function buildSecretPresence() {
     OPENAI_API_KEY: Boolean(process.env.OPENAI_API_KEY?.trim()),
     SQL_HOST: Boolean(process.env.SQL_HOST?.trim()),
     ADMIN_PASSCODE: Boolean((process.env.ADMIN_PASSCODE || process.env.ADMIN_PASSWORD || '').trim()),
+    API_KEY: Boolean(getConfiguredApiKeys().length > 0),
+    ADMIN_SESSION_SECRET: isAdminSessionSecretConfigured(),
+    ALLOWED_ORIGINS: Boolean(getAllowedOrigins().length > 0),
+    REDIS_URL: Boolean(process.env.REDIS_URL?.trim()),
+  };
+}
+
+function buildSecurityPosture() {
+  return {
+    apiKeyEnforced: getConfiguredApiKeys().length > 0,
+    sessionSecretPersistent: isAdminSessionSecretConfigured(),
+    corsAllowlistConfigured: getAllowedOrigins().length > 0,
+    passCodeConfigured: Boolean((process.env.ADMIN_PASSCODE || process.env.ADMIN_PASSWORD || '').trim()),
+    fileSignatureValidation: true,
+    redisRateLimitingConfigured: Boolean(process.env.REDIS_URL?.trim()),
   };
 }
 
@@ -112,7 +132,7 @@ export function createAdminRouter(): express.Router {
 
   router.post('/auth/setup', async (req: Request, res: Response) => {
     const ip = getClientIp(req);
-    const rate = checkRateLimit(`admin-setup:${ip}`, 10);
+    const rate = await checkDistributedRateLimit(`admin-setup:${ip}`, 10);
     if (!rate.allowed) {
       res
         .status(429)
@@ -186,7 +206,7 @@ export function createAdminRouter(): express.Router {
 
   router.post('/auth/login', async (req: Request, res: Response) => {
     const ip = getClientIp(req);
-    const rate = checkRateLimit(`admin-login:${ip}`, 12);
+    const rate = await checkDistributedRateLimit(`admin-login:${ip}`, 12);
     if (!rate.allowed) {
       res
         .status(429)
@@ -288,6 +308,7 @@ export function createAdminRouter(): express.Router {
               dailyMessages: [],
             };
 
+        const [databaseHealthy, redisHealthy] = await Promise.all([pingDatabase(), pingRedis()]);
         res.json({
           metrics: dbStats,
           rag: knowledgeBase.getStats(),
@@ -298,8 +319,11 @@ export function createAdminRouter(): express.Router {
           pageAccess: getPageAccessConfig(),
           aiConfig: getAiConfig(),
           secretPresence: buildSecretPresence(),
+          securityPosture: buildSecurityPosture(),
+          observability: getObservabilitySnapshot(),
           system: {
-            databaseConnected: Boolean(process.env['SQL_HOST']),
+            databaseConnected: Boolean(process.env['SQL_HOST']) && databaseHealthy,
+            redisHealthy,
             uptimeSeconds: Math.round(process.uptime()),
             nodeVersion: process.version,
           },
@@ -656,6 +680,7 @@ export function createAdminRouter(): express.Router {
         });
 
         await knowledgeBase.reloadFromDatabase();
+        void cacheInvalidateNamespace('rag');
         void knowledgeBase.initEmbeddings();
 
         await insertAuditLog({
@@ -740,6 +765,7 @@ export function createAdminRouter(): express.Router {
         }
 
         await knowledgeBase.reloadFromDatabase();
+        void cacheInvalidateNamespace('rag');
         void knowledgeBase.initEmbeddings();
 
         await insertAuditLog({
@@ -787,6 +813,7 @@ export function createAdminRouter(): express.Router {
       }
 
       await knowledgeBase.reloadFromDatabase();
+      void cacheInvalidateNamespace('rag');
 
       await insertAuditLog({
         actorEmail: req.adminUser!.email,
@@ -1264,8 +1291,9 @@ export function createAdminRouter(): express.Router {
   router.get(
     '/system',
     requireAdminPermission('system_settings'),
-    (_req: AuthenticatedAdminRequest, res: Response) => {
+    async (_req: AuthenticatedAdminRequest, res: Response) => {
       const mem = process.memoryUsage();
+      const [databaseHealthy, redisHealthy] = await Promise.all([pingDatabase(), pingRedis()]);
       res.json({
         aiConfig: getAiConfig(),
         llm: {
@@ -1274,11 +1302,15 @@ export function createAdminRouter(): express.Router {
         },
         rag: knowledgeBase.getStats(),
         secretPresence: buildSecretPresence(),
+        securityPosture: buildSecurityPosture(),
+        observability: getObservabilitySnapshot(),
         runtime: {
           nodeVersion: process.version,
           uptimeSeconds: Math.round(process.uptime()),
           rssMb: Math.round(mem.rss / (1024 * 1024)),
           heapUsedMb: Math.round(mem.heapUsed / (1024 * 1024)),
+          databaseHealthy,
+          redisHealthy,
         },
       });
     }
@@ -1305,6 +1337,50 @@ export function createAdminRouter(): express.Router {
         res.status(500).json({
           error_code: 'SYSTEM_CONFIG_ERROR',
           detail: err instanceof Error ? err.message : 'Failed to update system configuration.',
+        });
+      }
+    }
+  );
+
+  router.post(
+    '/system/retention-purge',
+    requireAdminPermission('system_settings'),
+    async (req: AuthenticatedAdminRequest, res: Response) => {
+      if (!process.env['SQL_HOST']) {
+        res.json({
+          conversationsPurged: 0,
+          documentsPurged: 0,
+          auditLogsPurged: 0,
+          note: 'Database is not attached; no persisted records to purge.',
+        });
+        return;
+      }
+
+      const clampDays = (val: unknown, fallback: number): number => {
+        const n = Number(val);
+        if (!Number.isFinite(n)) return fallback;
+        return Math.min(3650, Math.max(0, Math.trunc(n)));
+      };
+
+      const chatDays = clampDays(req.body?.chatDays, Number(process.env.RETENTION_DAYS_CHAT) || 90);
+      const docsDays = clampDays(req.body?.docsDays, Number(process.env.RETENTION_DAYS_DOCS) || 30);
+      const auditDays = clampDays(req.body?.auditDays, Number(process.env.RETENTION_DAYS_AUDIT) || 365);
+
+      try {
+        const result = await purgeExpiredRecords({ chatDays, docsDays, auditDays });
+        await insertAuditLog({
+          actorEmail: req.adminUser!.email,
+          actorRole: req.adminUser!.role,
+          action: 'RUN_RETENTION_PURGE',
+          targetType: 'data_retention',
+          summary: `Purged expired records (chat=${result.conversationsPurged} [${chatDays}d], docs=${result.documentsPurged} [${docsDays}d], audit=${result.auditLogsPurged} [${auditDays}d]).`,
+          ipAddress: getClientIp(req),
+        });
+        res.json({ ...result, policy: { chatDays, docsDays, auditDays } });
+      } catch (err) {
+        res.status(500).json({
+          error_code: 'RETENTION_PURGE_ERROR',
+          detail: err instanceof Error ? err.message : 'Retention purge failed.',
         });
       }
     }

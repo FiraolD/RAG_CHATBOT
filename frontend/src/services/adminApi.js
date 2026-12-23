@@ -1,5 +1,5 @@
 import axios from 'axios';
-import config from '../config';
+import config, { getWebClientToken } from '../config';
 import { ApiError } from './api';
 
 // Held strictly in JS memory (never localStorage or sessionStorage)
@@ -22,13 +22,17 @@ const adminClient = axios.create({
   baseURL: `${config.api.baseUrl}/admin`,
   headers: {
     'Content-Type': 'application/json',
-    'X-API-Key': config.api.key,
+    ...(config.api.key ? { 'X-API-Key': config.api.key } : {}),
   },
 });
 
 adminClient.interceptors.request.use((reqConfig) => {
   if (adminBearerToken) {
     reqConfig.headers.Authorization = `Bearer ${adminBearerToken}`;
+  }
+  const webToken = getWebClientToken();
+  if (webToken && !reqConfig.headers['X-Web-Token']) {
+    reqConfig.headers['X-Web-Token'] = webToken;
   }
   return reqConfig;
 });
@@ -117,6 +121,8 @@ export const adminAPI = {
 
   getSystem: async () => (await adminClient.get('/system')).data,
   saveSystem: async (payload) => (await adminClient.put('/system', payload)).data,
+  runRetentionPurge: async (payload) =>
+    (await adminClient.post('/system/retention-purge', payload)).data,
 
   listAuditLogs: async (params = {}) => (await adminClient.get('/audit-logs', { params })).data,
 };

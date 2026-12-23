@@ -82,9 +82,26 @@ const DEPRECATED_GROQ_DOC_MODELS = new Set([
   'llama3-8b-8192',
   'mixtral-8x7b-32768',
   'gemma-7b-it',
+  'llama-3.1-8b-instant',
 ]);
 
-function getFallbackOpenAiConfig(): { baseUrl: string; apiKey: string; models: string[] } | null {
+const GROQ_DOC_FALLBACK_MODELS = [
+  'openai/gpt-oss-120b',
+  'qwen/qwen3.8-27b',
+  'openai/gpt-oss-20b',
+];
+
+const GROQ_SAFE_CHAR_LIMIT = 12_000;
+const OPENAI_SAFE_CHAR_LIMIT = 48_000;
+
+interface FallbackLlmConfig {
+  baseUrl: string;
+  apiKey: string;
+  models: string[];
+  isGroq: boolean;
+}
+
+function getFallbackOpenAiConfig(): FallbackLlmConfig | null {
   const configured = process.env.LLM_MODEL?.trim();
   const groqKey = process.env.GROQ_API_KEY?.trim();
   if (groqKey) {
@@ -95,15 +112,8 @@ function getFallbackOpenAiConfig(): { baseUrl: string; apiKey: string; models: s
     return {
       baseUrl: 'https://api.groq.com/openai/v1',
       apiKey: groqKey,
-      models: Array.from(
-        new Set([
-          ...usable,
-          'openai/gpt-oss-120b',
-          'openai/gpt-oss-20b',
-          'llama-3.3-70b-versatile',
-          'llama-3.1-8b-instant',
-        ])
-      ),
+      isGroq: true,
+      models: Array.from(new Set([...usable, ...GROQ_DOC_FALLBACK_MODELS])),
     };
   }
   const openaiKey = process.env.OPENAI_API_KEY?.trim();
@@ -111,10 +121,20 @@ function getFallbackOpenAiConfig(): { baseUrl: string; apiKey: string; models: s
     return {
       baseUrl: 'https://api.openai.com/v1',
       apiKey: openaiKey,
+      isGroq: false,
       models: [configured && !configured.startsWith('gemini-') ? configured : 'gpt-4o-mini'],
     };
   }
   return null;
+}
+
+function truncateKeepingEnds(text: string, maxChars: number): string {
+  if (text.length <= maxChars) return text;
+  const marker = '\n\n[... middle section truncated to fit model limits ...]\n\n';
+  const budget = Math.max(200, maxChars - marker.length);
+  const headLen = Math.floor(budget * 0.72);
+  const tailLen = budget - headLen;
+  return `${text.slice(0, headLen)}${marker}${text.slice(text.length - tailLen)}`;
 }
 
 function pruneCache() {
@@ -563,51 +583,92 @@ function normalizeAnalysisPayload(
 }
 
 async function callOpenAiCompatibleJson(
-  config: { baseUrl: string; apiKey: string; models: string[] },
+  config: FallbackLlmConfig,
   systemPrompt: string,
-  userPrompt: string
+  buildUserPrompt: (maxChars: number) => string
 ): Promise<string> {
   let lastError: unknown;
+  let lastUsefulError: unknown;
+  const maxCharsBase = config.isGroq ? GROQ_SAFE_CHAR_LIMIT : OPENAI_SAFE_CHAR_LIMIT;
+  const maxTokensBase = config.isGroq ? 2600 : 4096;
+
   for (const model of config.models) {
-    try {
-      const response = await withRetry(async () => {
-        const res = await fetch(`${config.baseUrl}/chat/completions`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${config.apiKey}`,
-          },
-          body: JSON.stringify({
+    const attempts: Array<{ maxChars: number; maxTokens: number; useJsonFormat: boolean }> = [
+      { maxChars: maxCharsBase, maxTokens: maxTokensBase, useJsonFormat: true },
+      ...(config.isGroq
+        ? [{ maxChars: 7500, maxTokens: 2000, useJsonFormat: false }]
+        : [{ maxChars: maxCharsBase, maxTokens: maxTokensBase, useJsonFormat: false }]),
+    ];
+
+    for (const attempt of attempts) {
+      try {
+        const response = await withRetry(async () => {
+          const payload: Record<string, unknown> = {
             model,
             messages: [
               { role: 'system', content: systemPrompt },
-              { role: 'user', content: userPrompt },
+              { role: 'user', content: buildUserPrompt(attempt.maxChars) },
             ],
             temperature: 0.15,
-            max_tokens: 4096,
-            response_format: { type: 'json_object' },
-          }),
-          signal: AbortSignal.timeout(45_000),
+            max_tokens: attempt.maxTokens,
+            ...(attempt.useJsonFormat ? { response_format: { type: 'json_object' } } : {}),
+            ...(config.isGroq && model.startsWith('openai/gpt-oss-')
+              ? { reasoning_effort: 'low' }
+              : {}),
+          };
+          const res = await fetch(`${config.baseUrl}/chat/completions`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${config.apiKey}`,
+            },
+            body: JSON.stringify(payload),
+            signal: AbortSignal.timeout(45_000),
+          });
+          if (!res.ok) {
+            const txt = await res.text().catch(() => '');
+            throw new Error(`Document LLM error ${res.status}: ${txt}`);
+          }
+          return res.json();
         });
-        if (!res.ok) {
-          const txt = await res.text().catch(() => '');
-          throw new Error(`Document LLM error ${res.status}: ${txt}`);
-        }
-        return res.json();
-      });
 
-      const content = response?.choices?.[0]?.message?.content;
-      if (content) return content;
-    } catch (err) {
-      lastError = err;
-      const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
-      if (msg.includes('400') || msg.includes('404') || msg.includes('model')) {
-        continue;
+        const content = response?.choices?.[0]?.message?.content;
+        if (content) return content;
+      } catch (err) {
+        lastError = err;
+        const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
+        const isModelUnavailable =
+          msg.includes('model_not_found') ||
+          msg.includes('model_decommissioned') ||
+          msg.includes('does not exist') ||
+          msg.includes(' 404:');
+        const isPayloadOrJsonError =
+          msg.includes(' 413:') ||
+          msg.includes('request too large') ||
+          msg.includes('json_validate_failed') ||
+          msg.includes('failed to generate json');
+
+        if (!isModelUnavailable) {
+          lastUsefulError = err;
+        }
+        if (isModelUnavailable) {
+          break; // Try next model immediately
+        }
+        if (isPayloadOrJsonError && attempt.useJsonFormat) {
+          continue; // Retry same model with smaller excerpt & no strict response_format
+        }
+        if (msg.includes(' 400:') || msg.includes(' 413:')) {
+          break; // Try next candidate model
+        }
+        throw err;
       }
-      throw err;
     }
   }
-  throw lastError instanceof Error ? lastError : new Error('All document analysis models failed.');
+
+  const finalError = lastUsefulError || lastError;
+  throw finalError instanceof Error
+    ? finalError
+    : new Error('All document analysis models failed.');
 }
 
 export async function analyzeDocument(params: {
@@ -728,8 +789,8 @@ export async function analyzeDocument(params: {
     );
   }
 
-  const truncated = extractedText.slice(0, 48_000);
-  const jsonPrompt = `${instruction}
+  const cachedText = truncateKeepingEnds(extractedText, fallbackLlm.isGroq ? 16_000 : 48_000);
+  const buildJsonPrompt = (maxChars: number) => `${instruction}
 
 ${getLanguageDirective(params.language)}
 
@@ -766,12 +827,12 @@ Return ONLY valid JSON matching this exact shape (use "" for unknown overview st
 }
 
 Uploaded File (${params.originalName}):
-${truncated}`;
+${truncateKeepingEnds(extractedText, maxChars)}`;
 
   const rawJson = await callOpenAiCompatibleJson(
     fallbackLlm,
     'You are an expert insurance policy schedule analyst. Return strict valid JSON grounded exclusively in the provided document text. Never invent coverage numbers or policy terms.',
-    jsonPrompt
+    buildJsonPrompt
   );
 
   const parsed = safeParseJson<Partial<DocumentAnalysisOutput>>(rawJson, {});
@@ -779,7 +840,7 @@ ${truncated}`;
     uid: 'workspace',
     fileName: params.originalName,
     mimeType: params.mimeType,
-    extractedText: truncated,
+    extractedText: cachedText,
     createdAt: Date.now(),
   });
   pruneCache();
@@ -850,6 +911,12 @@ export async function askAboutDocument(params: {
   }
 
   let lastAskError: unknown;
+  const qaExcerpt = truncateKeepingEnds(
+    cached.extractedText,
+    fallbackLlm.isGroq ? GROQ_SAFE_CHAR_LIMIT : OPENAI_SAFE_CHAR_LIMIT
+  );
+  const qaMaxTokens = fallbackLlm.isGroq ? 1200 : 1500;
+
   for (const model of fallbackLlm.models) {
     try {
       const res = await withRetry(async () => {
@@ -868,11 +935,14 @@ export async function askAboutDocument(params: {
               },
               {
                 role: 'user',
-                content: `Document (${cached.fileName}):\n${cached.extractedText}\n\nQuestion: ${params.question}`,
+                content: `Document (${cached.fileName}):\n${qaExcerpt}\n\nQuestion: ${params.question}`,
               },
             ],
             temperature: 0.2,
-            max_tokens: 1500,
+            max_tokens: qaMaxTokens,
+            ...(fallbackLlm.isGroq && model.startsWith('openai/gpt-oss-')
+              ? { reasoning_effort: 'low' }
+              : {}),
           }),
           signal: AbortSignal.timeout(45_000),
         });
@@ -888,7 +958,13 @@ export async function askAboutDocument(params: {
     } catch (err) {
       lastAskError = err;
       const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
-      if (msg.includes('400') || msg.includes('404') || msg.includes('model')) {
+      if (
+        msg.includes('model_not_found') ||
+        msg.includes('model_decommissioned') ||
+        msg.includes(' 404:') ||
+        msg.includes(' 400:') ||
+        msg.includes(' 413:')
+      ) {
         continue;
       }
       throw err;

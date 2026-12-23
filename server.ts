@@ -1,12 +1,20 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import cors from 'cors';
 import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import multer from 'multer';
+import { isAdminSessionSecretConfigured, loadRevokedAdminTokens } from './server/adminAuth.ts';
 import { createAdminRouter } from './server/adminRoutes.ts';
 import { getBranchDirectory, searchBranches, syncBranchDirectoryWithDatabase } from './server/branchDirectory.ts';
+import {
+  cacheGetJson,
+  cacheSetJson,
+  checkDistributedRateLimit,
+  getCacheAndRateStatus,
+  initRedisIfConfigured,
+  pingRedis,
+} from './server/cacheAndRateLimit.ts';
 import {
   analyzeDocument,
   askAboutDocument,
@@ -19,6 +27,14 @@ import {
   streamAnswer,
   type SupportedLanguage,
 } from './server/llm.ts';
+import {
+  getObservabilitySnapshot,
+  logStructured,
+  recordChatMetric,
+  recordHttpMetric,
+  recordUploadRejected,
+  renderPrometheusMetrics,
+} from './server/observability.ts';
 import { calculateQuote, FLOWS, getLocalizedQuoteFlow } from './server/quoteEngine.ts';
 import {
   getAiConfig,
@@ -28,40 +44,33 @@ import {
   loadRuntimeConfig,
 } from './server/runtimeConfig.ts';
 import {
-  checkRateLimit,
+  corsSecurityMiddleware,
+  getAllowedOrigins,
+  getConfiguredApiKeys,
+  issueWebClientToken,
+  securityHeadersMiddleware,
+  validateUploadedFileSignature,
+  verifyApiKeyOrSameOrigin,
+} from './server/security.ts';
+import {
   getHistory,
   saveConversation,
   saveFeedback,
 } from './server/store.ts';
+import { pingDatabase } from './src/db/index.ts';
 import {
   deleteUserConversation,
   getConversationMessagesForUser,
   getOrCreateUser,
   listUserConversations,
   listUserDocumentAnalyses,
+  purgeExpiredRecords,
   saveConversationTurnForUser,
   saveDocumentAnalysisRecord,
   saveUserFeedback,
 } from './src/db/repository.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
-const normalizeKey = (val: string | undefined, prefix: string): string =>
-  (val || '').replace(new RegExp(`^${prefix}=`), '').trim();
-
-const VALID_API_KEYS = Array.from(
-  new Set(
-    [
-      normalizeKey(process.env.API_KEY, 'API_KEY'),
-      normalizeKey(process.env.VITE_API_KEY, 'VITE_API_KEY'),
-      'awash-insurance-2024-secure-key',
-    ].filter(Boolean)
-  )
-);
-const RATE_LIMIT_CHAT = Number(process.env.RATE_LIMIT_CHAT) || 20;
-const RATE_LIMIT_DEFAULT = Number(process.env.RATE_LIMIT_DEFAULT) || 60;
-const MEMORY_WINDOW = Number(process.env.MEMORY_WINDOW) || 6;
-const MAX_MESSAGE_LENGTH = Number(process.env.MAX_MESSAGE_LENGTH) || 4000;
-const TOP_K = Number(process.env.TOP_K) || 5;
 const WORKSPACE_UID = 'public-workspace';
 const WORKSPACE_EMAIL = 'desk@awashinsurance.com';
 
@@ -109,32 +118,37 @@ const upload = multer({
 });
 
 const app = express();
-app.use(cors());
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+app.use(corsSecurityMiddleware);
+app.use(securityHeadersMiddleware);
 app.use(express.json({ limit: '1mb' }));
 app.use((req: Request, res: Response, next: NextFunction) => {
   const reqId = req.header('X-Request-Id') || crypto.randomUUID().slice(0, 12);
   res.setHeader('X-Request-Id', reqId);
+  const startedAt = Date.now();
+  res.on('finish', () => {
+    if (!req.path.startsWith('/api/')) return;
+    const durationMs = Date.now() - startedAt;
+    recordHttpMetric(res.statusCode, durationMs);
+    if (res.statusCode >= 500 || res.statusCode === 429) {
+      logStructured(res.statusCode >= 500 ? 'error' : 'warn', 'api_http_anomaly', {
+        reqId,
+        method: req.method,
+        path: req.path,
+        status: res.statusCode,
+        durationMs,
+      });
+    }
+  });
   next();
 });
 
-function verifyApiKey(req: Request, res: Response, next: NextFunction): void {
-  const provided = req.header('X-API-Key') || '';
-  const a = Buffer.from(provided, 'utf-8');
-  const matches = VALID_API_KEYS.some((expected) => {
-    const b = Buffer.from(expected, 'utf-8');
-    return a.length === b.length && crypto.timingSafeEqual(a, b);
-  });
-  if (!matches) {
-    res.status(403).json({ error_code: 'FORBIDDEN', detail: 'Invalid API Key' });
-    return;
-  }
-  next();
-}
-
-function rateLimitMiddleware(req: Request, res: Response, next: NextFunction): void {
+async function rateLimitMiddleware(req: Request, res: Response, next: NextFunction): Promise<void> {
   const reqPath = req.path;
   if (
     reqPath.startsWith('/api/v1/health') ||
+    reqPath.startsWith('/api/v1/metrics') ||
     reqPath.startsWith('/api/v1/admin/auth') ||
     !reqPath.startsWith('/api/v1/')
   ) {
@@ -148,7 +162,7 @@ function rateLimitMiddleware(req: Request, res: Response, next: NextFunction): v
     : aiCfg.rateLimitDefault;
   const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
   const apiKey = req.header('X-API-Key') || 'anon';
-  const { allowed, retryAfter } = checkRateLimit(`${clientIp}:${apiKey}`, limit);
+  const { allowed, retryAfter } = await checkDistributedRateLimit(`${clientIp}:${apiKey}`, limit);
 
   if (!allowed) {
     res
@@ -171,20 +185,37 @@ apiRouter.get('/health', (_req: Request, res: Response) => {
   res.json({ status: 'healthy', service: 'awash-ai-backend' });
 });
 
-apiRouter.get('/health/ready', (_req: Request, res: Response) => {
+apiRouter.get('/health/ready', async (_req: Request, res: Response) => {
   const ragStats = knowledgeBase.getStats();
   const llmInfo = getActiveLlmProvider();
+  const [dbHealthy, redisHealthy] = await Promise.all([pingDatabase(), pingRedis()]);
+  const dbConfigured = Boolean(process.env['SQL_HOST']);
   const components = {
     vector_store: knowledgeBase.isReady(),
     llm_client: hasConfiguredLlm(),
-    database: Boolean(process.env['SQL_HOST']),
+    database: dbConfigured ? dbHealthy : false,
+    redis: redisHealthy,
   };
-  const status = components.vector_store && components.llm_client ? 'ready' : 'degraded';
+  const status =
+    components.vector_store &&
+    components.llm_client &&
+    (!dbConfigured || dbHealthy)
+      ? 'ready'
+      : 'degraded';
+
   res.json({
     status,
     components,
     rag: ragStats,
     llm: llmInfo,
+    cache: getCacheAndRateStatus(),
+    observability: getObservabilitySnapshot(),
+    security: {
+      apiKeyEnforced: getConfiguredApiKeys().length > 0,
+      sessionSecretPersistent: isAdminSessionSecretConfigured(),
+      corsAllowlistConfigured: getAllowedOrigins().length > 0,
+      fileSignatureValidation: true,
+    },
     system: {
       runtime: 'node',
       uptime_seconds: Math.round(process.uptime()),
@@ -192,11 +223,24 @@ apiRouter.get('/health/ready', (_req: Request, res: Response) => {
   });
 });
 
-apiRouter.get('/public/config', verifyApiKey, (_req: Request, res: Response) => {
+apiRouter.get('/metrics', verifyApiKeyOrSameOrigin, (_req: Request, res: Response) => {
+  res
+    .status(200)
+    .setHeader('Content-Type', 'text/plain; version=0.0.4; charset=utf-8')
+    .send(renderPrometheusMetrics());
+});
+
+apiRouter.get('/public/config', verifyApiKeyOrSameOrigin, async (_req: Request, res: Response) => {
+  const cached = await cacheGetJson<Record<string, unknown>>('public', 'config');
+  if (cached) {
+    res.json(cached);
+    return;
+  }
+
   const pageAccess = getPageAccessConfig();
   const quoteCfg = getQuoteConfig();
   const aiCfg = getAiConfig();
-  res.json({
+  const payload = {
     pageAccess,
     quoteConfig: {
       enabledProducts: quoteCfg.enabledProducts,
@@ -209,35 +253,46 @@ apiRouter.get('/public/config', verifyApiKey, (_req: Request, res: Response) => 
       address: aiCfg.headOfficeAddress,
       hours: aiCfg.businessHours,
     },
-  });
+  };
+  await cacheSetJson('public', 'config', payload, 30);
+  res.json(payload);
 });
 
-apiRouter.use('/admin', verifyApiKey, createAdminRouter());
+apiRouter.use('/admin', verifyApiKeyOrSameOrigin, createAdminRouter());
 
-apiRouter.get('/branches', verifyApiKey, (req: Request, res: Response) => {
-  const dir = getBranchDirectory();
+apiRouter.get('/branches', verifyApiKeyOrSameOrigin, async (req: Request, res: Response) => {
   const category =
     typeof req.query.category === 'string' &&
     ['all', 'addisababa', 'regional', 'contact'].includes(req.query.category)
       ? req.query.category
       : 'all';
   const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+  const cacheKey = `${category}:${q.toLowerCase()}`;
 
+  const cached = await cacheGetJson<Record<string, unknown>>('branches', cacheKey);
+  if (cached) {
+    res.json(cached);
+    return;
+  }
+
+  const dir = getBranchDirectory();
   const filtered = q
     ? searchBranches(q, { category, limit: 100 })
     : category === 'all'
       ? dir.branches
       : dir.branches.filter((b) => b.category === category);
 
-  res.json({
+  const payload = {
     sourceUrl: dir.sourceUrl,
     headOffice: dir.headOffice,
     counts: dir.counts,
     branches: filtered,
-  });
+  };
+  await cacheSetJson('branches', cacheKey, payload, 60);
+  res.json(payload);
 });
 
-apiRouter.post('/knowledge/search', verifyApiKey, async (req: Request, res: Response) => {
+apiRouter.post('/knowledge/search', verifyApiKeyOrSameOrigin, async (req: Request, res: Response) => {
   const aiCfg = getAiConfig();
   const query = typeof req.body?.query === 'string' ? req.body.query.trim() : '';
   const topK =
@@ -263,7 +318,7 @@ apiRouter.post('/knowledge/search', verifyApiKey, async (req: Request, res: Resp
   });
 });
 
-apiRouter.post('/chat', verifyApiKey, async (req: Request, res: Response) => {
+apiRouter.post('/chat', verifyApiKeyOrSameOrigin, async (req: Request, res: Response) => {
   const { message, session_id, language: rawLang } = req.body || {};
   const aiCfg = getAiConfig();
 
@@ -310,6 +365,7 @@ apiRouter.post('/chat', verifyApiKey, async (req: Request, res: Response) => {
   }
 
   const retrieval = await knowledgeBase.retrieveHybrid(message, history, aiCfg.topK, language);
+  recordChatMetric(retrieval.confidence);
 
   let answer = '';
   try {
@@ -355,7 +411,7 @@ function writeSse(res: Response, payload: Record<string, unknown>): void {
   res.write(`data: ${JSON.stringify(payload)}\n\n`);
 }
 
-apiRouter.post('/chat/stream', verifyApiKey, async (req: Request, res: Response) => {
+apiRouter.post('/chat/stream', verifyApiKeyOrSameOrigin, async (req: Request, res: Response) => {
   const { message, session_id, language: rawLang } = req.body || {};
   const aiCfg = getAiConfig();
 
@@ -417,6 +473,7 @@ apiRouter.post('/chat/stream', verifyApiKey, async (req: Request, res: Response)
     }
 
     const retrieval = await knowledgeBase.retrieveHybrid(message, history, aiCfg.topK, language);
+    recordChatMetric(retrieval.confidence);
     const topSources = retrieval.sources.slice(0, 3);
 
     writeSse(res, { type: 'start', session_id: sessionId });
@@ -470,7 +527,7 @@ apiRouter.post('/chat/stream', verifyApiKey, async (req: Request, res: Response)
 });
 
 // Conversation history routes
-apiRouter.get('/conversations', verifyApiKey, async (_req: Request, res: Response) => {
+apiRouter.get('/conversations', verifyApiKeyOrSameOrigin, async (_req: Request, res: Response) => {
   if (!process.env['SQL_HOST']) {
     res.json({ conversations: [] });
     return;
@@ -487,7 +544,7 @@ apiRouter.get('/conversations', verifyApiKey, async (_req: Request, res: Respons
 
 apiRouter.get(
   '/conversations/:sessionId/history',
-  verifyApiKey,
+  verifyApiKeyOrSameOrigin,
   async (req: Request, res: Response) => {
     const sessionId = String(req.params.sessionId || '');
     if (!SESSION_ID_REGEX.test(sessionId)) {
@@ -521,7 +578,7 @@ apiRouter.get(
 
 apiRouter.delete(
   '/conversations/:sessionId',
-  verifyApiKey,
+  verifyApiKeyOrSameOrigin,
   async (req: Request, res: Response) => {
     const sessionId = String(req.params.sessionId || '');
     if (!SESSION_ID_REGEX.test(sessionId)) {
@@ -546,7 +603,7 @@ apiRouter.delete(
 );
 
 // Document & File Analysis routes
-apiRouter.get('/documents', verifyApiKey, async (_req: Request, res: Response) => {
+apiRouter.get('/documents', verifyApiKeyOrSameOrigin, async (_req: Request, res: Response) => {
   if (!process.env['SQL_HOST']) {
     res.json({ documents: [] });
     return;
@@ -563,7 +620,7 @@ apiRouter.get('/documents', verifyApiKey, async (_req: Request, res: Response) =
 
 apiRouter.post(
   '/documents/analyze',
-  verifyApiKey,
+  verifyApiKeyOrSameOrigin,
   upload.single('file'),
   async (req: Request, res: Response) => {
     const file = req.file;
@@ -577,9 +634,25 @@ apiRouter.post(
 
     const mimeType = resolveSupportedMimeType(file.originalname, file.mimetype);
     if (!mimeType) {
+      recordUploadRejected();
       res.status(415).json({
         error_code: 'UNSUPPORTED_MEDIA_TYPE',
         detail: 'Unsupported file format. Supported formats: .pdf, .docx, .xlsx, .pptx, .txt, .csv.',
+      });
+      return;
+    }
+
+    const sigCheck = validateUploadedFileSignature(file.buffer, mimeType);
+    if (!sigCheck.valid) {
+      recordUploadRejected();
+      logStructured('warn', 'upload_rejected_signature', {
+        fileName: file.originalname,
+        mimeType,
+        reason: sigCheck.reason,
+      });
+      res.status(415).json({
+        error_code: 'INVALID_FILE_SIGNATURE',
+        detail: sigCheck.reason || 'File contents do not match the declared format.',
       });
       return;
     }
@@ -629,7 +702,7 @@ apiRouter.post(
   }
 );
 
-apiRouter.post('/documents/ask', verifyApiKey, async (req: Request, res: Response) => {
+apiRouter.post('/documents/ask', verifyApiKeyOrSameOrigin, async (req: Request, res: Response) => {
   const { docId, question, language: rawLang } = req.body || {};
   const language = resolveLanguage(rawLang);
 
@@ -660,7 +733,7 @@ apiRouter.post('/documents/ask', verifyApiKey, async (req: Request, res: Respons
   }
 });
 
-apiRouter.get('/insurance-types', verifyApiKey, (_req: Request, res: Response) => {
+apiRouter.get('/insurance-types', verifyApiKeyOrSameOrigin, (_req: Request, res: Response) => {
   res.json([
     { id: 'motor', name: 'Motor Insurance', icon: '🚗', description: 'Protect your vehicle' },
     { id: 'health', name: 'Health Insurance', icon: '🏥', description: 'Medical coverage' },
@@ -671,7 +744,7 @@ apiRouter.get('/insurance-types', verifyApiKey, (_req: Request, res: Response) =
   ]);
 });
 
-apiRouter.post('/feedback', verifyApiKey, async (req: Request, res: Response) => {
+apiRouter.post('/feedback', verifyApiKeyOrSameOrigin, async (req: Request, res: Response) => {
   const { session_id, rating, comment } = req.body || {};
   if (typeof rating !== 'number' || !Number.isInteger(rating) || rating < 1 || rating > 5) {
     res.status(422).json({
@@ -708,7 +781,7 @@ apiRouter.post('/feedback', verifyApiKey, async (req: Request, res: Response) =>
   res.json({ status: 'success', message: 'Thank you for your feedback!' });
 });
 
-apiRouter.post('/quote/start', verifyApiKey, (req: Request, res: Response) => {
+apiRouter.post('/quote/start', verifyApiKeyOrSameOrigin, (req: Request, res: Response) => {
   const flowId = req.body?.flow_id;
   const language = resolveLanguage(req.body?.language);
   if (typeof flowId !== 'string' || !FLOW_ID_REGEX.test(flowId)) {
@@ -737,7 +810,7 @@ apiRouter.post('/quote/start', verifyApiKey, (req: Request, res: Response) => {
   res.json(flow);
 });
 
-apiRouter.post('/quote/calculate', verifyApiKey, (req: Request, res: Response) => {
+apiRouter.post('/quote/calculate', verifyApiKeyOrSameOrigin, (req: Request, res: Response) => {
   const flowId = req.body?.flow_id;
   const answers = req.body?.answers;
   const language = resolveLanguage(req.body?.language);
@@ -811,10 +884,34 @@ apiRouter.use((err: unknown, _req: Request, res: Response, _next: NextFunction) 
 app.use('/api/v1', apiRouter);
 
 async function startServer() {
+  await initRedisIfConfigured();
   await loadRuntimeConfig();
+  await loadRevokedAdminTokens();
   await knowledgeBase.syncWithDatabase(path.join(rootDir, 'data'));
   await syncBranchDirectoryWithDatabase();
   void knowledgeBase.initEmbeddings();
+
+  const chatDays = Number(process.env.RETENTION_DAYS_CHAT) || 0;
+  const docsDays = Number(process.env.RETENTION_DAYS_DOCS) || 0;
+  const auditDays = Number(process.env.RETENTION_DAYS_AUDIT) || 0;
+  if (process.env['SQL_HOST'] && (chatDays > 0 || docsDays > 0 || auditDays > 0)) {
+    const runRetentionSweep = () => {
+      void purgeExpiredRecords({ chatDays, docsDays, auditDays })
+        .then((res) => {
+          if (res.conversationsPurged || res.documentsPurged || res.auditLogsPurged) {
+            logStructured('info', 'scheduled_retention_purge', res);
+          }
+        })
+        .catch((err) => {
+          logStructured('warn', 'scheduled_retention_purge_error', {
+            error: err instanceof Error ? err.message : String(err),
+          });
+        });
+    };
+    runRetentionSweep();
+    const interval = setInterval(runRetentionSweep, 24 * 60 * 60 * 1000);
+    interval.unref();
+  }
 
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
@@ -822,14 +919,58 @@ async function startServer() {
       server: { middlewareMode: true },
       appType: 'spa',
     });
+
+    app.use(async (req: Request, res: Response, next: NextFunction) => {
+      const accept = req.header('accept') || '';
+      const isSpaHtml =
+        req.method === 'GET' &&
+        !req.path.startsWith('/api/') &&
+        !req.path.startsWith('/@') &&
+        !req.path.startsWith('/src/') &&
+        !req.path.startsWith('/node_modules/') &&
+        !path.extname(req.path) &&
+        accept.includes('text/html');
+
+      if (!isSpaHtml) {
+        next();
+        return;
+      }
+
+      try {
+        const indexPath = path.join(rootDir, 'frontend', 'index.html');
+        const rawHtml = fs.readFileSync(indexPath, 'utf-8');
+        const transformed = await vite.transformIndexHtml(req.originalUrl, rawHtml);
+        const withToken = transformed.replace(
+          '</head>',
+          `  <meta name="awash-web-token" content="${issueWebClientToken()}" />\n  </head>`
+        );
+        res
+          .status(200)
+          .setHeader('Content-Type', 'text/html; charset=utf-8')
+          .setHeader('Cache-Control', 'no-store')
+          .send(withToken);
+      } catch (err) {
+        vite.ssrFixStacktrace(err as Error);
+        next(err);
+      }
+    });
+
     app.use(vite.middlewares);
   } else {
     const distPublic = path.join(rootDir, 'dist', 'public');
-    app.use(express.static(distPublic));
+    app.use(express.static(distPublic, { index: false }));
     app.get('*', (_req: Request, res: Response) => {
       const indexPath = path.join(distPublic, 'index.html');
       if (fs.existsSync(indexPath)) {
-        res.sendFile(indexPath);
+        const html = fs.readFileSync(indexPath, 'utf-8').replace(
+          '</head>',
+          `  <meta name="awash-web-token" content="${issueWebClientToken()}" />\n  </head>`
+        );
+        res
+          .status(200)
+          .setHeader('Content-Type', 'text/html; charset=utf-8')
+          .setHeader('Cache-Control', 'no-store')
+          .send(html);
       } else {
         res.status(404).send('Frontend build not found');
       }

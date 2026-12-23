@@ -1,4 +1,4 @@
-import { and, count, desc, eq, ilike, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, lt, or, sql } from 'drizzle-orm';
 import { db } from './index.ts';
 import {
   adminAuditLogs,
@@ -884,4 +884,45 @@ export async function deleteDocumentAdmin(id: number): Promise<boolean> {
     .returning({ id: documentAnalyses.id });
   return deleted.length > 0;
 }
+
+export async function purgeExpiredRecords(policy: {
+  chatDays: number;
+  docsDays: number;
+  auditDays: number;
+}): Promise<{ conversationsPurged: number; documentsPurged: number; auditLogsPurged: number }> {
+  const now = Date.now();
+  let conversationsPurged = 0;
+  let documentsPurged = 0;
+  let auditLogsPurged = 0;
+
+  if (policy.chatDays > 0) {
+    const cutoff = new Date(now - policy.chatDays * 86_400_000);
+    const deleted = await db
+      .delete(conversations)
+      .where(lt(conversations.updatedAt, cutoff))
+      .returning({ id: conversations.id });
+    conversationsPurged = deleted.length;
+  }
+
+  if (policy.docsDays > 0) {
+    const cutoff = new Date(now - policy.docsDays * 86_400_000);
+    const deleted = await db
+      .delete(documentAnalyses)
+      .where(lt(documentAnalyses.createdAt, cutoff))
+      .returning({ id: documentAnalyses.id });
+    documentsPurged = deleted.length;
+  }
+
+  if (policy.auditDays > 0) {
+    const cutoff = new Date(now - policy.auditDays * 86_400_000);
+    const deleted = await db
+      .delete(adminAuditLogs)
+      .where(lt(adminAuditLogs.createdAt, cutoff))
+      .returning({ id: adminAuditLogs.id });
+    auditLogsPurged = deleted.length;
+  }
+
+  return { conversationsPurged, documentsPurged, auditLogsPurged };
+}
+
 

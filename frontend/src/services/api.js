@@ -1,5 +1,5 @@
 import axios from 'axios';
-import config from '../config';
+import config, { getWebClientToken } from '../config';
 
 /**
  * Normalized API error carrying the backend's typed contract:
@@ -28,8 +28,16 @@ const api = axios.create({
   baseURL: config.api.baseUrl,
   headers: {
     'Content-Type': 'application/json',
-    'X-API-Key': config.api.key,
+    ...(config.api.key ? { 'X-API-Key': config.api.key } : {}),
   },
+});
+
+api.interceptors.request.use((reqConfig) => {
+  const webToken = getWebClientToken();
+  if (webToken && !reqConfig.headers['X-Web-Token']) {
+    reqConfig.headers['X-Web-Token'] = webToken;
+  }
+  return reqConfig;
 });
 
 api.interceptors.response.use(
@@ -96,7 +104,8 @@ export const chatAPI = {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-API-Key': config.api.key,
+          ...(config.api.key ? { 'X-API-Key': config.api.key } : {}),
+          ...(getWebClientToken() ? { 'X-Web-Token': getWebClientToken() } : {}),
         },
         body: JSON.stringify({
           message,
@@ -227,7 +236,8 @@ export const chatAPI = {
       const res = await fetch(`${config.api.baseUrl}/documents/analyze`, {
         method: 'POST',
         headers: {
-          'X-API-Key': config.api.key,
+          ...(config.api.key ? { 'X-API-Key': config.api.key } : {}),
+          ...(getWebClientToken() ? { 'X-Web-Token': getWebClientToken() } : {}),
         },
         body: formData,
       });

@@ -4,8 +4,11 @@ import {
   countAdminUsers,
   createAdminUser,
   findAdminUserByEmail,
+  getSystemSetting,
   updateAdminLastLogin,
+  upsertSystemSetting,
 } from '../src/db/repository.ts';
+import { cacheGetJson, cacheSetJson } from './cacheAndRateLimit.ts';
 
 export type AdminRole =
   | 'super_admin'
@@ -96,6 +99,10 @@ function pruneRevokedTokens(): void {
   for (const [jti, exp] of revokedJtis.entries()) {
     if (exp < now) revokedJtis.delete(jti);
   }
+}
+
+export function isAdminSessionSecretConfigured(): boolean {
+  return Boolean(process.env.ADMIN_SESSION_SECRET?.trim());
 }
 
 export function getEnvPasscode(): string {
@@ -216,9 +223,46 @@ export function verifyAdminToken(token: string): { principal: AdminPrincipal; jt
   }
 }
 
+export async function loadRevokedAdminTokens(): Promise<void> {
+  if (!process.env['SQL_HOST']) return;
+  try {
+    const row = await getSystemSetting('revoked_admin_jtis');
+    if (!row?.valueJson) return;
+    const parsed = JSON.parse(row.valueJson) as Record<string, number>;
+    const now = Math.floor(Date.now() / 1000);
+    for (const [jti, exp] of Object.entries(parsed)) {
+      if (typeof exp === 'number' && exp >= now) {
+        revokedJtis.set(jti, exp);
+      }
+    }
+  } catch {
+    // Ignore parse/DB transient issues on startup
+  }
+}
+
 export function revokeAdminToken(jti: string, exp?: number): void {
   pruneRevokedTokens();
-  revokedJtis.set(jti, exp || Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS);
+  const expiresAt = exp || Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS;
+  revokedJtis.set(jti, expiresAt);
+
+  const ttl = Math.max(60, expiresAt - Math.floor(Date.now() / 1000));
+  void cacheSetJson('revoked_jti', jti, { exp: expiresAt }, ttl);
+
+  if (process.env['SQL_HOST']) {
+    const snapshot = Object.fromEntries(Array.from(revokedJtis.entries()).slice(-200));
+    void upsertSystemSetting('revoked_admin_jtis', JSON.stringify(snapshot), 'system').catch(() => {});
+  }
+}
+
+export async function isTokenRevokedAsync(jti: string): Promise<boolean> {
+  pruneRevokedTokens();
+  if (revokedJtis.has(jti)) return true;
+  const cached = await cacheGetJson<{ exp?: number }>('revoked_jti', jti);
+  if (cached) {
+    revokedJtis.set(jti, cached.exp || Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS);
+    return true;
+  }
+  return false;
 }
 
 export async function isAdminSetupRequired(): Promise<{
@@ -358,11 +402,11 @@ export function extractBearerToken(req: Request): string | null {
   return token || null;
 }
 
-export function requireAdminAuth(
+export async function requireAdminAuth(
   req: AuthenticatedAdminRequest,
   res: Response,
   next: NextFunction
-): void {
+): Promise<void> {
   const token = extractBearerToken(req);
   if (!token) {
     res.status(401).json({
@@ -373,7 +417,7 @@ export function requireAdminAuth(
   }
 
   const verified = verifyAdminToken(token);
-  if (!verified) {
+  if (!verified || (await isTokenRevokedAsync(verified.jti))) {
     res.status(401).json({
       error_code: 'ADMIN_SESSION_EXPIRED',
       detail: 'Admin session is invalid or expired. Please sign in again.',

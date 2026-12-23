@@ -13,6 +13,11 @@ import {
   loadBranchDirectory,
   type BranchRecord,
 } from './branchDirectory.ts';
+import {
+  cacheGetJson,
+  cacheInvalidateNamespace,
+  cacheSetJson,
+} from './cacheAndRateLimit.ts';
 
 export type RetrievalLanguage = 'en' | 'am' | 'om';
 
@@ -382,6 +387,7 @@ class KnowledgeBase {
     this.loaded = true;
     this.embeddingsReady = false;
     this.loadCachedEmbeddings();
+    void cacheInvalidateNamespace('rag');
   }
 
   async syncWithDatabase(dataDir: string): Promise<void> {
@@ -842,6 +848,15 @@ class KnowledgeBase {
     }
 
     const effectiveQuery = buildContextualQuery(query, history);
+    const cacheable = history.length === 0 && effectiveQuery.length > 0 && effectiveQuery.length <= 280;
+    const cacheKey = cacheable ? `${language}:${topK}:${effectiveQuery.toLowerCase()}` : '';
+
+    if (cacheable) {
+      const cached = await cacheGetJson<RetrievalResult>('rag', cacheKey);
+      if (cached) {
+        return cached;
+      }
+    }
 
     if (!this.embeddingsReady && getGeminiClient()) {
       await this.initEmbeddings();
@@ -851,7 +866,11 @@ class KnowledgeBase {
     const queryVec = await this.embedQuery(effectiveQuery);
 
     if (!queryVec || !this.embeddingsReady) {
-      return this.retrieve(effectiveQuery, topK, language);
+      const lexicalResult = this.retrieve(effectiveQuery, topK, language);
+      if (cacheable) {
+        await cacheSetJson('rag', cacheKey, lexicalResult, 180);
+      }
+      return lexicalResult;
     }
 
     const lexicalRanked = [...lexicalScored]
@@ -911,10 +930,14 @@ class KnowledgeBase {
     });
 
     fused.sort((a, b) => b.fusedScore - a.fusedScore);
-    return this.applyBranchOverlay(
+    const result = this.applyBranchOverlay(
       effectiveQuery,
       this.finalizeRanking(fused, topK, 'hybrid', language)
     );
+    if (cacheable) {
+      await cacheSetJson('rag', cacheKey, result, 180);
+    }
+    return result;
   }
 }
 

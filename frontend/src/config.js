@@ -11,7 +11,12 @@ const rawApiKey = import.meta.env.VITE_API_KEY;
 const apiKey =
   typeof rawApiKey === 'string' && rawApiKey.trim()
     ? rawApiKey.replace(/^VITE_API_KEY=/, '').trim()
-    : 'awash-insurance-2024-secure-key';
+    : '';
+
+export function getWebClientToken() {
+  if (typeof document === 'undefined') return '';
+  return document.querySelector('meta[name="awash-web-token"]')?.getAttribute('content') || '';
+}
 
 export default {
   api: {

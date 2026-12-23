@@ -1,6 +1,11 @@
 import { GoogleGenAI } from '@google/genai';
 import { getBranchDirectory, searchBranches } from './branchDirectory.ts';
 import { knowledgeBase, type RetrievalResult } from './knowledgeBase.ts';
+import {
+  isProviderCircuitOpen,
+  recordProviderFailure,
+  recordProviderSuccess,
+} from './observability.ts';
 import { calculateQuote } from './quoteEngine.ts';
 import { getAiConfig } from './runtimeConfig.ts';
 import type { StoredMessage } from './store.ts';
@@ -306,11 +311,12 @@ const DEPRECATED_GROQ_MODELS = new Set([
   'llama3-8b-8192',
   'mixtral-8x7b-32768',
   'gemma-7b-it',
+  'llama-3.1-8b-instant',
 ]);
 
 const GROQ_FALLBACK_MODELS = [
-  'llama-3.3-70b-versatile',
   'openai/gpt-oss-120b',
+  'qwen/qwen3.8-27b',
   'openai/gpt-oss-20b',
 ];
 
@@ -549,15 +555,20 @@ async function* streamGemini(
   const model = resolveGeminiModel();
   const systemInstruction = buildSystemPrompt(language);
 
-  const stream = await ai.interactions.create({
-    model,
-    input,
-    system_instruction: systemInstruction,
-    tools: CHAT_TOOLS,
-    generation_config: { thinking_level: 'low' },
-    stream: true,
-    store: true,
-  });
+  const stream = await Promise.race([
+    ai.interactions.create({
+      model,
+      input,
+      system_instruction: systemInstruction,
+      tools: CHAT_TOOLS,
+      generation_config: { thinking_level: 'low' },
+      stream: true,
+      store: true,
+    }),
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error('Gemini request timed out (35s)')), 35_000)
+    ),
+  ]);
 
   let completedInteractionId: string | undefined;
   const pendingFunctionCalls: Array<{ id: string; name: string; arguments: Record<string, unknown> }> = [];
@@ -645,6 +656,9 @@ async function* streamOpenAiCompatible(
       temperature: getAiConfig().temperature,
       max_tokens: 4096,
       stream: true,
+      ...(baseUrl.includes('groq.com') && model.startsWith('openai/gpt-oss-')
+        ? { reasoning_effort: 'low' }
+        : {}),
     }),
     signal: AbortSignal.timeout(45_000),
   });
@@ -793,6 +807,10 @@ export async function* streamAnswer(
 
   let lastError: unknown;
   for (const provider of ordered) {
+    if (isProviderCircuitOpen(provider)) {
+      continue;
+    }
+
     let yieldedAny = false;
     try {
       const gen = withRetryBeforeFirstToken(() => {
@@ -818,13 +836,45 @@ export async function* streamAnswer(
         yieldedAny = true;
         yield chunk;
       }
+      recordProviderSuccess(provider);
       return;
     } catch (err) {
       if (yieldedAny) throw err;
       lastError = err;
-      console.warn(
-        `Provider '${provider}' failed before first token:`,
-        err instanceof Error ? err.message : err
+      const msg = err instanceof Error ? err.message : String(err);
+      recordProviderFailure(provider, msg);
+      console.warn(`Provider '${provider}' failed before first token:`, msg);
+    }
+  }
+
+  // If every provider circuit was open, try the primary provider once as a recovery probe
+  if (!lastError && ordered.length > 0) {
+    const recoveryProvider = ordered[0];
+    try {
+      const gen =
+        recoveryProvider === 'gemini'
+          ? streamGemini(query, retrieval, history, language)
+          : recoveryProvider === 'groq' && groqKey
+            ? streamGroqWithFallback(groqKey, query, retrieval, history, language)
+            : streamOpenAiCompatible(
+                'https://api.openai.com/v1',
+                openaiKey!,
+                process.env.LLM_MODEL?.trim() || 'gpt-4o-mini',
+                query,
+                retrieval,
+                history,
+                language
+              );
+      for await (const chunk of gen) {
+        yield chunk;
+      }
+      recordProviderSuccess(recoveryProvider);
+      return;
+    } catch (err) {
+      lastError = err;
+      recordProviderFailure(
+        recoveryProvider,
+        err instanceof Error ? err.message : String(err)
       );
     }
   }

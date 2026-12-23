@@ -1,4 +1,5 @@
 import { getSystemSetting, upsertSystemSetting } from '../src/db/repository.ts';
+import { cacheInvalidateNamespace } from './cacheAndRateLimit.ts';
 
 export type AdminLanguageCode = 'en' | 'am' | 'om';
 
@@ -325,6 +326,7 @@ export async function savePageAccessConfig(
   if (process.env['SQL_HOST']) {
     await upsertSystemSetting('page_access', JSON.stringify(merged), actorEmail);
   }
+  void cacheInvalidateNamespace('public');
   return merged;
 }
 
@@ -337,6 +339,7 @@ export async function saveAiConfig(
   if (process.env['SQL_HOST']) {
     await upsertSystemSetting('ai_config', JSON.stringify(merged), actorEmail);
   }
+  void cacheInvalidateNamespace('public');
   return merged;
 }
 
@@ -349,6 +352,7 @@ export async function saveQuoteConfig(
   if (process.env['SQL_HOST']) {
     await upsertSystemSetting('quote_config', JSON.stringify(merged), actorEmail);
   }
+  void cacheInvalidateNamespace('public');
   return merged;
 }
 
@@ -361,5 +365,6 @@ export async function saveGuideOverrides(
   if (process.env['SQL_HOST']) {
     await upsertSystemSetting('guide_overrides', JSON.stringify(merged), actorEmail);
   }
+  void cacheInvalidateNamespace('public');
   return merged;
 }

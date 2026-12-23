@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { getSystemSetting, upsertSystemSetting } from '../src/db/repository.ts';
+import { cacheInvalidateNamespace } from './cacheAndRateLimit.ts';
 
 export type BranchCategory = 'addisababa' | 'regional' | 'contact';
 
@@ -294,6 +295,8 @@ async function persistDirectory(next: BranchDirectoryData, actorEmail: string): 
   if (process.env['SQL_HOST']) {
     await upsertSystemSetting('branch_directory', JSON.stringify(applied), actorEmail);
   }
+  await cacheInvalidateNamespace('branches');
+  await cacheInvalidateNamespace('rag');
   return applied;
 }
 
@@ -490,6 +493,8 @@ export async function resetBranchDirectoryAdmin(
     if (process.env['SQL_HOST']) {
       await upsertSystemSetting('branch_directory', JSON.stringify(applied), actorEmail);
     }
+    await cacheInvalidateNamespace('branches');
+    await cacheInvalidateNamespace('rag');
     return applied;
   }
   return cachedDirectory;
