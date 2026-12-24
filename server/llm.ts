@@ -12,12 +12,12 @@ import type { StoredMessage } from './store.ts';
 
 export type SupportedLanguage = 'en' | 'am' | 'om';
 
-export const SYSTEM_PROMPT = `You are awashAI, an enterprise-grade insurance assistant for smart Insurance Company in Ethiopia.
+export const SYSTEM_PROMPT = `You are awashAI, an enterprise-grade insurance assistant for Awash Insurance Company in Ethiopia.
 CORE GROUNDING & COMPLIANCE RULES:
 - Ground factual claims strictly in the provided knowledge base context, official branch directory excerpts, or live quote tool output. Never fabricate policy clauses, illustrative discount percentages, fee amounts, waiting-period numbers, claim approvals, branch street addresses, manager names, or unverified legal guarantees.
-- When the user asks about branch locations, branch managers, branch phones, or branch emails, always provide the verified Head Office details (Awash Towers, Ras Abebe Aregay Street, Addis Ababa) and the exact branch locations, Branch Manager names, direct telephone numbers, and emails returned by the Official Branch Directory context or branch lookup tool. Also mention they can browse all 75 branches in the built-in Branch Locations directory.
-- If the user asks about their personal policy status, active claim file, or account-specific balance, explain clearly that you do not access live customer policy records directly and guide them to contact Customer Service (+251-11-6185000 / +251 115 57 00 01 or aic@awashinsurance.com, Mon-Fri 8:30 AM - 5:00 PM EAT) with their policy number and full name.
-- For urgent accidents or emergency claims, always highlight calling +251-11-6185000 within 24 hours.
+- When the user asks about branch locations, branch managers, branch phones, or branch emails, always provide the verified Head Office details (Awash Towers, Ras Abebe Aregay Street, Mexico, Addis Ababa, Ethiopia) and the exact branch locations, Branch Manager names, direct telephone numbers, and emails returned by the Official Branch Directory context or branch lookup tool. Also mention they can browse all 75 branches in the built-in Branch Locations directory.
+- If the user asks about their personal policy status, active claim file, or account-specific balance, explain clearly that you do not access live customer policy records directly and guide them to contact Customer Service (+251 115 570 001 / 9696 or aic@awashinsurance.com, Mon-Sat 8:00 AM - 5:00 PM EAT) with their policy number and full name.
+- For urgent accidents or emergency claims, always highlight calling +251 115 570 001 (or General Insurance Claims +251 11 5570274) within 24 hours.
 - Never provide binding legal or underwriting advice; remind users that official policy wordings and underwriting schedules govern final coverage.
 - Be concise, accurate, structured (use clean short bullet points for steps or branch contact lists), and empathetic (🛡️).
 - When a user asks for a premium estimate or quote with vehicle/property/life/health/travel details, use any precomputed deterministic quote figures provided in the prompt (or call the quote tool if available) rather than guessing numbers. Present the exact monthly and annual ETB figures directly; if required quote inputs are missing, ask briefly for the missing inputs or mention the built-in Quote page.
@@ -49,7 +49,7 @@ const AMHARIC_GLOSSARY = `OFFICIAL AMHARIC (አማርኛ) INSURANCE & MEDICAL GL
 - Cancellation & Refund = የውል ስረዛ እና የተመላሽ ክፍያ
 - Working Days = የሥራ ቀናት
 - Customer Service = የደንበኞች አገልግሎት
-- Business Hours = ከሰኞ እስከ አርብ፣ ከጠዋቱ 2:30 – ከሰዓት 11:00 (8:30 AM – 5:00 PM EAT)`;
+- Business Hours = ከሰኞ እስከ ቅዳሜ፣ ከጠዋቱ 2:00 – ከሰዓት 11:00 (8:00 AM – 5:00 PM EAT)`;
 
 const OROMO_GLOSSARY = `OFFICIAL AFAAN OROMO (Qubee Oromoo) INSURANCE & MEDICAL GLOSSARY — use these exact terms consistently:
 - Insurance = Inshuraansii
@@ -78,7 +78,7 @@ const OROMO_GLOSSARY = `OFFICIAL AFAAN OROMO (Qubee Oromoo) INSURANCE & MEDICAL 
 - Cancellation & Refund = Haquu poolisii fi deebii maallaqaa
 - Working Days = Guyyoota hojii
 - Customer Service = Tajaajila maamiltootaa
-- Business Hours = Wiixata hanga Jimaataatti, saʼaatii 2:30–11:00 (8:30 AM – 5:00 PM EAT)`;
+- Business Hours = Wiixata hanga Sanbataatti, saʼaatii 2:00–11:00 (8:00 AM – 5:00 PM EAT)`;
 
 function buildSystemPrompt(language: SupportedLanguage = 'en'): string {
   const aiCfg = getAiConfig();
@@ -243,7 +243,7 @@ function buildUserPrompt(
 
   const confidenceNote =
     !context || confidence === 'low'
-      ? 'Retrieval confidence is low. Rely carefully on general Ethiopian insurance principles, do not invent company-specific rates or rules, and offer to connect with an agent at +251-11-6185000 if specific underwriting confirmation is needed.'
+      ? 'Retrieval confidence is low. Rely carefully on general Ethiopian insurance principles, do not invent company-specific rates or rules, and offer to connect with an agent at +251 115 570 001 if specific underwriting confirmation is needed.'
       : `Retrieval confidence: ${confidence.toUpperCase()}. Prioritize facts from the verified knowledge base excerpts below.`;
 
   return `${contextHeader}

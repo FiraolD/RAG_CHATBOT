@@ -696,7 +696,7 @@ export async function analyzeDocument(params: {
           model: 'gemini-4-hydrogen',
           input: `${instruction}\n\n${getLanguageDirective(params.language)}\n\nDocument (${params.originalName}):\n${textBody}`,
           system_instruction:
-            'You are an expert insurance policy analyst for smart Insurance. Extract exact, structured policy schedule breakdowns grounded strictly in the uploaded document without inventing numbers.',
+            'You are an expert insurance policy analyst for Awash Insurance. Extract exact, structured policy schedule breakdowns grounded strictly in the uploaded document without inventing numbers.',
           generation_config: { thinking_level: 'medium' },
           store: false,
           response_format: {
@@ -738,7 +738,7 @@ export async function analyzeDocument(params: {
           },
         ],
         system_instruction:
-          'You are an expert insurance policy schedule analyst for smart Insurance. Extract structured policy breakdowns grounded strictly in the provided file without guessing missing values.',
+          'You are an expert insurance policy schedule analyst for Awash Insurance. Extract structured policy breakdowns grounded strictly in the provided file without guessing missing values.',
         generation_config: { thinking_level: 'medium' },
         store: false,
         response_format: {
@@ -931,7 +931,7 @@ export async function askAboutDocument(params: {
             messages: [
               {
                 role: 'system',
-                content: `You are an insurance document assistant for smart Insurance. Answer the user's question strictly using the provided document text. If a detail is missing from the file, state that clearly. ${getLanguageDirective(params.language)}`,
+                content: `You are an insurance document assistant for Awash Insurance. Answer the user's question strictly using the provided document text. If a detail is missing from the file, state that clearly. ${getLanguageDirective(params.language)}`,
               },
               {
                 role: 'user',

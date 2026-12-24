@@ -411,7 +411,7 @@ const QuoteSummary = ({ quote, onBack, t }) => {
 
       <div className="mt-4 flex flex-col gap-2 sm:flex-row">
         <a
-          href="tel:+251116185000"
+          href="tel:+251115570001"
           className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-awash-700 px-4 py-3 text-sm font-medium text-white transition hover:bg-awash-800 active:scale-[0.97] dark:bg-awash-600 dark:hover:bg-awash-500"
         >
           {t.quote.contactProceed}

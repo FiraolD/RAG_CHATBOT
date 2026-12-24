@@ -44,7 +44,7 @@ export const TRANSLATIONS = {
       deleteConversation: 'Delete conversation',
       directory: 'Insurance directory',
       supportTitle: '24/7 Claims & Support',
-      hours: 'Mon–Fri, 8:30 AM – 5:00 PM EAT',
+      hours: 'Mon–Sat, 8:00 AM – 5:00 PM EAT',
       topics: [
         {
           id: 'motor',
@@ -69,7 +69,7 @@ export const TRANSLATIONS = {
       ],
     },
     welcome: {
-      title: 'How can smart Insurance help you today?',
+      title: 'How can Awash Insurance help you today?',
       subtitle:
         'Ask anything about policies, claims, or coverage in English, አማርኛ, or Afaan Oromoo.',
       calculateQuote: 'Calculate Price',
@@ -179,7 +179,7 @@ export const TRANSLATIONS = {
       {
         id: 'branches',
         label: 'Branch locations',
-        prompt: 'Where are smart Insurance branches located?',
+        prompt: 'Where are Awash Insurance branches located?',
       },
     ],
     followUps: {
@@ -196,7 +196,7 @@ export const TRANSLATIONS = {
       claims: [
         { label: 'How long does claim payout take?', prompt: 'How long does claim settlement take?' },
         { label: 'How does garage repair approval work?', prompt: 'How does repair authorization work after a motor accident?' },
-        { label: 'Where are branches located?', prompt: 'Where are smart Insurance branches located?' },
+        { label: 'Where are branches located?', prompt: 'Where are Awash Insurance branches located?' },
       ],
       general: [
         { label: 'How do I file a claim?', prompt: 'How do I file a claim?' },
@@ -216,7 +216,7 @@ export const TRANSLATIONS = {
       stop: 'Stop',
       send: 'Send',
       hintLeft: 'Enter to send · Shift+Enter for new line',
-      hintRight: 'Verify official policy wordings with smart Insurance',
+      hintRight: 'Verify official policy wordings with Awash Insurance',
       promptTemplates: [
         {
           label: 'Report a Car Accident',
@@ -264,7 +264,7 @@ export const TRANSLATIONS = {
       networkBody: 'Check your internet connection and try again.',
     },
     footer: {
-      disclaimer: 'Answers are generated from smart Insurance policy guidelines.',
+      disclaimer: 'Answers are generated from Awash Insurance policy guidelines.',
     },
     documents: {
       title: 'Policy Schedule & Document Scanner',
@@ -360,7 +360,7 @@ export const TRANSLATIONS = {
       annual: 'Annual',
       disclaimer:
         'This is an indicative estimate in ETB. Final premium depends on official inspection and underwriting.',
-      contactProceed: 'Call +251-11-6185000 to Proceed',
+      contactProceed: 'Call +251 115 570 001 to Proceed',
       anotherQuote: 'Estimate Another',
       introMessage: 'Great choice! Answer a few short questions for',
       readyMessage: 'Here is your indicative premium estimate:',
@@ -432,7 +432,7 @@ export const TRANSLATIONS = {
         {
           term: 'Claim (የይገባኛል ጥያቄ / Gaaffii beenyaa)',
           meaning:
-            'Your formal request for payment or repair after an accident, illness, theft, or property damage. Always call +251-11-6185000 within 24 hours.',
+            'Your formal request for payment or repair after an accident, illness, theft, or property damage. Always call +251 115 570 001 within 24 hours.',
           example: 'Standard claims with full documents are settled within 7 working days.',
           prompt: 'How do I file a claim and how long does settlement take?',
         },
@@ -537,7 +537,7 @@ export const TRANSLATIONS = {
       deleteConversation: 'ውይይቱን ሰርዝ',
       directory: 'የኢንሹራንስ ማውጫ',
       supportTitle: '24/7 የይገባኛል ጥያቄ እና ድጋፍ',
-      hours: 'ሰኞ–አርብ፣ ጠዋት 2:30 – ከሰዓት 11:00 (8:30 AM–5:00 PM EAT)',
+      hours: 'ሰኞ–ቅዳሜ፣ ጠዋት 2:00 – ከሰዓት 11:00 (8:00 AM–5:00 PM EAT)',
       topics: [
         {
           id: 'motor',
@@ -843,7 +843,7 @@ export const TRANSLATIONS = {
       monthly: 'ወርሃዊ',
       annual: 'ዓመታዊ',
       disclaimer: 'ይህ በብር የተሰላ ግምታዊ ዋጋ ነው። የመጨረሻው አረቦን በምርመራ እና በአንደርራይቲንግ ይወሰናል።',
-      contactProceed: 'ለመቀጠል +251-11-6185000 ይደውሉ',
+      contactProceed: 'ለመቀጠል +251 115 570 001 ይደውሉ',
       anotherQuote: 'ሌላ ግምት አስላ',
       introMessage: 'ጥሩ ምርጫ ነው! አጫጭር ጥያቄዎችን እንጠይቅዎት ስለ',
       readyMessage: 'ግምታዊ የአረቦን ውጤትዎ ዝግጁ ነው፡',
@@ -915,7 +915,7 @@ export const TRANSLATIONS = {
         {
           term: 'የይገባኛል / የካሳ ጥያቄ (Claim)',
           meaning:
-            'አደጋ፣ ሕመም ወይም ጉዳት ሲደርስ ክፍያ ወይም ጥገና እንዲፈጸምልዎ የሚያቀርቡት መደበኛ ጥያቄ ነው። ሁልጊዜ በ24 ሰዓት ውስጥ +251-11-6185000 ላይ ይደውሉ።',
+            'አደጋ፣ ሕመም ወይም ጉዳት ሲደርስ ክፍያ ወይም ጥገና እንዲፈጸምልዎ የሚያቀርቡት መደበኛ ጥያቄ ነው። ሁልጊዜ በ24 ሰዓት ውስጥ +251 115 570 001 ላይ ይደውሉ።',
           example: 'ሁሉም ሰነዶች ሲሟሉ መደበኛ ጥያቄዎች በ7 የሥራ ቀናት ውስጥ ይከፈላሉ።',
           prompt: 'የይገባኛል ጥያቄ እንዴት ማቅረብ እችላለሁ እና ክፍያው ምን ያህል ጊዜ ይወስዳል?',
         },
@@ -1020,7 +1020,7 @@ export const TRANSLATIONS = {
       deleteConversation: 'Marii haqi',
       directory: 'Galmee inshuraansii',
       supportTitle: 'Deeggarsaa fi Gaaffii Beenyaa 24/7',
-      hours: 'Wiixata–Jimaata, saʼaatii 2:30–11:00 (8:30 AM–5:00 PM EAT)',
+      hours: 'Wiixata–Sanbata, saʼaatii 2:00–11:00 (8:00 AM–5:00 PM EAT)',
       topics: [
         {
           id: 'motor',
@@ -1045,7 +1045,7 @@ export const TRANSLATIONS = {
       ],
     },
     welcome: {
-      title: 'smart Insurance harʼa akkamitti isin gargaaruu dandaʼa?',
+      title: 'Awash Insurance harʼa akkamitti isin gargaaruu dandaʼa?',
       subtitle:
         'Waaʼee poolisii, gaaffii beenyaa fi uwwisaa waan barbaaddan Afaan Oromoo, Amaariffa ykn Ingiliffaan gaafadhaa.',
       calculateQuote: 'Gatii Shallagi',
@@ -1148,7 +1148,7 @@ export const TRANSLATIONS = {
       },
       { id: 'settlement', label: 'Yeroo kaffaltii', prompt: 'Kaffaltiin gaaffii beenyaa yeroo hangamii fudhata?' },
       { id: 'premium', label: 'Herrega kaffaltii', prompt: 'Kaffaltiin inshuraansii konkolaataa akkamitti shallagama?' },
-      { id: 'branches', label: 'Teessoo dameewwanii', prompt: 'Dameewwan smart Insurance eessatti argamu?' },
+      { id: 'branches', label: 'Teessoo dameewwanii', prompt: 'Dameewwan Awash Insurance eessatti argamu?' },
     ],
     followUps: {
       motor: [
@@ -1164,7 +1164,7 @@ export const TRANSLATIONS = {
       claims: [
         { label: 'Kaffaltiin beenyaa guyyaa meeqa fudhata?', prompt: 'Kaffaltiin gaaffii beenyaa yeroo hangamii fudhata?' },
         { label: 'Hayyamni suphaa gaaraajii akkamitti kennama?', prompt: 'Balaa konkolaataa booda hayyamni suphaa akkamitti kennama?' },
-        { label: 'Dameewwan eessatti argamu?', prompt: 'Dameewwan smart Insurance eessatti argamu?' },
+        { label: 'Dameewwan eessatti argamu?', prompt: 'Dameewwan Awash Insurance eessatti argamu?' },
       ],
       general: [
         { label: 'Gaaffii beenyaa akkamitti galcha?', prompt: 'Gaaffii beenyaa inshuraansii akkamitti galchuu dandaʼa?' },
@@ -1184,7 +1184,7 @@ export const TRANSLATIONS = {
       stop: 'Dhaabi',
       send: 'Ergi',
       hintLeft: 'Erguuf Enter · Sarara haaraaf Shift+Enter',
-      hintRight: 'Odeeffannoo poolisii murteessaa smart Insurance waliin mirkaneeffadhaa',
+      hintRight: 'Odeeffannoo poolisii murteessaa Awash Insurance waliin mirkaneeffadhaa',
       promptTemplates: [
         {
           label: 'Gabaasa Balaa Konkolaataa',
@@ -1232,7 +1232,7 @@ export const TRANSLATIONS = {
       networkBody: 'Qunnamtii interneetii keessan mirkaneeffadhaatii irra deebiʼaa yaalaa.',
     },
     footer: {
-      disclaimer: 'Deebiiwwan kun ragaalee smart Insurance irraa qophaaʼan.',
+      disclaimer: 'Deebiiwwan kun ragaalee Awash Insurance irraa qophaaʼan.',
     },
     documents: {
       title: 'Sakattaʼaa Gabatee Poolisii fi Sanadootaa',
@@ -1327,7 +1327,7 @@ export const TRANSLATIONS = {
       annual: 'Waggaatti',
       disclaimer:
         'Kun tilmaama jalqabaa Qarshiidhaan (ETB) dhiyaate dha. Kaffaltiin xumuraa sakattaʼiinsa irratti hundaaʼa.',
-      contactProceed: 'Itti fufuuf +251-11-6185000 bilbilaa',
+      contactProceed: 'Itti fufuuf +251 115 570 001 bilbilaa',
       anotherQuote: 'Tilmaama Biraa Shallagi',
       introMessage: 'Filannoo gaarii! Gaaffiiwwan gabaabaa armaan gadii deebisaa:',
       readyMessage: 'Tilmaamni kaffaltii keessan qophii dha:',
@@ -1399,7 +1399,7 @@ export const TRANSLATIONS = {
         {
           term: 'Gaaffii Beenyaa (Claim)',
           meaning:
-            'Balaa, dhukkuba ykn miidhaa booda kaffaltiin ykn suphaan akka raawwatamu gaaffii dhiyeessitan dha. Yeroo hunda saʼaatii 24 keessatti +251-11-6185000 bilbilaa.',
+            'Balaa, dhukkuba ykn miidhaa booda kaffaltiin ykn suphaan akka raawwatamu gaaffii dhiyeessitan dha. Yeroo hunda saʼaatii 24 keessatti +251 115 570 001 bilbilaa.',
           example: 'Sanadoonni yoo guutaman gaaffiin idileen guyyoota hojii 7 keessatti kaffalama.',
           prompt: 'Gaaffii beenyaa inshuraansii akkamitti galchuu dandaʼa, kaffaltiin yeroo hangamii fudhata?',
         },

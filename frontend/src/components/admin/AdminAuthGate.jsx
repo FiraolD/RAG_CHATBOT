@@ -79,7 +79,7 @@ const AdminAuthGate = ({ authStatus, status, onAuthenticated, onExitToChat, onBa
             )}
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">smart Insurance · System Console</p>
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Awash Insurance · System Console</p>
             <h1 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-100">
               {isSetup ? 'Claim Primary Admin Access' : 'Administrator Sign In'}
             </h1>

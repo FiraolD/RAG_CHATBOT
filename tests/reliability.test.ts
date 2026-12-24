@@ -5,6 +5,7 @@ import {
   cacheInvalidateNamespace,
   cacheSetJson,
   checkDistributedRateLimit,
+  initRedisIfConfigured,
   resetCacheStatsForTest,
 } from '../server/cacheAndRateLimit.ts';
 import {
@@ -122,4 +123,18 @@ test('shouldUseSsl disables SSL on Unix sockets and respects SQL_SSL on TCP host
   assert.equal(shouldUseSsl('db.example.com', 'true'), true);
   assert.equal(shouldUseSsl('db.example.com', 'false'), false);
   assert.equal(shouldUseSsl('db.example.com', undefined), false);
+});
+
+test('initRedisIfConfigured fails fast without crashing when Redis is unreachable', async () => {
+  const prevUrl = process.env.REDIS_URL;
+  process.env.REDIS_URL = 'redis://127.0.0.1:6399';
+  const startedAt = Date.now();
+  try {
+    const connected = await initRedisIfConfigured();
+    assert.equal(connected, false);
+    assert.ok(Date.now() - startedAt < 2500, 'Redis startup fallback should fail fast');
+  } finally {
+    if (prevUrl === undefined) delete process.env.REDIS_URL;
+    else process.env.REDIS_URL = prevUrl;
+  }
 });

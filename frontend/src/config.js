@@ -28,8 +28,8 @@ export default {
     secondary: '#c8102e'
   },
   support: {
-    phone: '+251-11-6185000',
-    email: 'info@awashinsurance.com',
-    address: 'Churchill Road, Addis Ababa'
+    phone: '+251 115 570 001',
+    email: 'aic@awashinsurance.com',
+    address: 'Ras Abebe Aregay Street, Awash Towers, Mexico, Addis Ababa, Ethiopia'
   }
 };

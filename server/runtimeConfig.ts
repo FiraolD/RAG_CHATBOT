@@ -87,7 +87,7 @@ const DEFAULT_STATE: RuntimeConfigState = {
     defaultLanguage: 'en',
     maintenanceMode: false,
     maintenanceMessage:
-      'The portal is undergoing scheduled maintenance. For urgent claims or assistance, call +251-11-6185000.',
+      'The portal is undergoing scheduled maintenance. For urgent claims or assistance, call +251 115 570 001.',
     announcementBanner: '',
   },
   aiConfig: {
@@ -99,10 +99,10 @@ const DEFAULT_STATE: RuntimeConfigState = {
     rateLimitChat: Number(process.env.RATE_LIMIT_CHAT) || 20,
     rateLimitDefault: Number(process.env.RATE_LIMIT_DEFAULT) || 60,
     customGuardrails: '',
-    supportPhone: '+251-11-6185000',
-    supportEmail: 'info@awashinsurance.com',
-    headOfficeAddress: 'Churchill Road, Addis Ababa',
-    businessHours: 'Mon-Fri, 8:30 AM - 5:00 PM EAT',
+    supportPhone: '+251 115 570 001',
+    supportEmail: 'aic@awashinsurance.com',
+    headOfficeAddress: 'Ras Abebe Aregay Street, Awash Towers, Mexico, Addis Ababa, Ethiopia',
+    businessHours: 'Mon-Sat, 8:00 AM - 5:00 PM EAT',
   },
   quoteConfig: {
     enabledProducts: {

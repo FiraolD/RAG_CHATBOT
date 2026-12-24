@@ -34,16 +34,24 @@ export async function initRedisIfConfigured(): Promise<boolean> {
   if (redisInitAttempted && redisClient) return redisConnected;
 
   redisInitAttempted = true;
+  let hasConnectedOnce = false;
+  let degradationLogged = false;
+  let client: ReturnType<typeof createClient> | null = null;
   try {
-    const client = createClient({
+    client = createClient({
       url,
       socket: {
-        connectTimeout: 4000,
-        reconnectStrategy: (retries) => (retries > 5 ? false : Math.min(retries * 300, 2000)),
+        connectTimeout: 1500,
+        reconnectStrategy: (retries) => {
+          if (!hasConnectedOnce || retries > 5) return false;
+          return Math.min(retries * 300, 2000);
+        },
       },
     });
 
     client.on('ready', () => {
+      hasConnectedOnce = true;
+      degradationLogged = false;
       redisConnected = true;
     });
     client.on('end', () => {
@@ -51,7 +59,10 @@ export async function initRedisIfConfigured(): Promise<boolean> {
     });
     client.on('error', (err) => {
       redisConnected = false;
-      console.warn('Redis connection degraded (using in-memory fallback):', err.message);
+      if (hasConnectedOnce && !degradationLogged) {
+        degradationLogged = true;
+        console.warn('Redis connection degraded (using in-memory fallback):', err.message);
+      }
     });
 
     await client.connect();
@@ -60,7 +71,18 @@ export async function initRedisIfConfigured(): Promise<boolean> {
     return true;
   } catch (err) {
     redisConnected = false;
-    console.warn(
+    if (client) {
+      try {
+        if (client.isOpen) {
+          client.destroy();
+        }
+      } catch {
+        // Ignore cleanup errors on failed startup connection
+      }
+      client.removeAllListeners();
+    }
+    redisClient = null;
+    console.info(
       'Redis unavailable on startup (using in-memory fallback):',
       err instanceof Error ? err.message : err
     );

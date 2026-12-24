@@ -104,7 +104,7 @@ const Header = ({
           className="flex min-w-0 items-center gap-2 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-awash-500"
         >
           <span className="truncate whitespace-nowrap text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-100 sm:text-base">
-            smart Insurance
+            Awash Insurance
           </span>
         </button>
       </div>

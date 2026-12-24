@@ -301,7 +301,7 @@ function App() {
   }
 
   if (maintenanceMode) {
-    const phone = supportInfo?.phone || '+251-11-6185000';
+    const phone = supportInfo?.phone || '+251 115 570 001';
     return (
       <div className="flex min-h-full flex-col items-center justify-center bg-slate-50 px-4 py-12 text-center dark:bg-slate-950">
         <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-card dark:border-slate-800 dark:bg-slate-900">

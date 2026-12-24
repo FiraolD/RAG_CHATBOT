@@ -77,7 +77,7 @@ const Sidebar = ({
         <div className="flex h-14 shrink-0 items-center justify-between border-b border-slate-200 px-4 dark:border-slate-800">
           <div className="flex min-w-0 items-center gap-2.5">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-awash-900 shadow-soft dark:bg-awash-700">
-              <img src="/favicon.png" alt="smart Insurance" className="h-7 w-7 object-contain" />
+              <img src="/favicon.png" alt="Awash Insurance" className="h-7 w-7 object-contain" />
             </div>
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-100">

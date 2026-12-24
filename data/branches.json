@@ -1,8 +1,8 @@
 {
-  "sourceUrl": "https://awashinsurance.com/contact-us/",
+  "sourceUrl": "https://awashinsurance.com.et/contact/contact-one",
   "headOffice": {
     "name": "Awash Insurance S.C. Head Office",
-    "address": "Ras Abebe Aregay Street, Awash Towers, Addis Ababa, Ethiopia",
+    "address": "Ras Abebe Aregay Street, Awash Towers, Mexico, Addis Ababa, Ethiopia",
     "phones": [
       "+251 115 57 00 01",
       "9696"
@@ -34,14 +34,15 @@
       "category": "addisababa",
       "name": "Addis Ababa Grand Main Branch",
       "location": "Eliana Mall at the upper edge of Churchill Road",
-      "manager": "Mrs. Amelework Birhanu",
+      "manager": "Mr. Aman Abdulsemed",
       "phones": [
-        "+251 91 118 5907",
+        "+251 911 69 05 71",
         "+251 011 126 39 11",
         "+251 011 156 00 97",
         "+251 011 126 28 17"
       ],
       "emails": [
+        "aman_a@awashinsurance.com",
         "amelework_b@awashinsurance.com"
       ]
     },
@@ -97,13 +98,14 @@
       "category": "addisababa",
       "name": "Markato Branch",
       "location": "Center of Merkato (Antsebaraki Kokeb building)",
-      "manager": "Mr. Melese Dessie",
+      "manager": "Mr. Nathnael Worku",
       "phones": [
-        "+251 921018589",
+        "+251 011 277 63 23",
         "+251 011 276 15 77",
-        "+251 011 277 63 23"
+        "+251 911 11 26 46"
       ],
       "emails": [
+        "nathnael_w@awashinsurance.com",
         "melese_d@awashinsurance.com"
       ]
     },
@@ -128,13 +130,14 @@
       "category": "addisababa",
       "name": "Wollo Sefer",
       "location": "Wollo Sefer, Ethio-Chinese Friendship Avenue, Tebaber Berta Building",
-      "manager": "Mr. Zerihun Getahun",
+      "manager": "Mr. Faji Tesfaye",
       "phones": [
-        "+251 91 272 9191",
+        "+251 922 00 13 00",
         "+251 (0) 115 52 60 91",
         "+251 (0) 115 52 60 50"
       ],
       "emails": [
+        "faji_t@awashinsurance.com",
         "zerihun_g@awashinsurance.com"
       ]
     },
@@ -143,13 +146,14 @@
       "category": "addisababa",
       "name": "Teklehaimanot Branch",
       "location": "Teklehaimanot (Leyla Building)",
-      "manager": "Mr. Nathnael Worku",
+      "manager": "Mrs. Mehbuba Hussen",
       "phones": [
-        "+251 91 111 2646",
+        "+251 913 00 60 03",
         "+251 11 277 30 82",
         "+251 11 277 30 83"
       ],
       "emails": [
+        "mebuba_h@awashinsurance.com",
         "nathnael_w@awashinsurance.com"
       ]
     },
@@ -161,7 +165,8 @@
       "manager": "Miss. Kalkidan Adugna",
       "phones": [
         "+251 91 140 2845",
-        "+251 (0) 116 47 66 46"
+        "+251 (0) 116 47 66 46",
+        "+251 (0) 116 51 65 90"
       ],
       "emails": [
         "kalkidan_a@awashinsurance.com"
@@ -187,7 +192,7 @@
       "category": "addisababa",
       "name": "Lideta Main Branch",
       "location": "Awash Bank Balcha Aba Nefso Building",
-      "manager": "Mrs. Bethelhem Teshale",
+      "manager": "Mrs. Betelhem Teshale",
       "phones": [
         "+251 911 69 21 53",
         "+251 011 554 23 99",
@@ -232,13 +237,14 @@
       "category": "addisababa",
       "name": "Piazza Branch",
       "location": "Wastina Yenigid Maekel Building, 1st floor",
-      "manager": "Mrs. Ebise Deresa",
+      "manager": "Ms. Hanna Ketema",
       "phones": [
-        "+251 98 048 2725",
+        "+251 911 62 37 69",
         "+251 11 111 8277",
         "+251 111 11 8276"
       ],
       "emails": [
+        "hanna_k@awashinsurance.com",
         "ebise_d@awashinsurance.com"
       ]
     },
@@ -250,7 +256,7 @@
       "manager": "Mr. Midhagsa Deressa",
       "phones": [
         "+251 933 97 19 62",
-        "+251 111 26 33 49",
+        "+251 111 26 33 48",
         "+251 112 78 74 00"
       ],
       "emails": [
@@ -291,7 +297,7 @@
       "id": "shagar-branch",
       "category": "addisababa",
       "name": "Shagar Branch",
-      "location": "Bole Medhanealem area, Helzer Tower,infront of Sheger Building",
+      "location": "Bole Medhanealem area, Helzer Tower, infront of Sheger Building",
       "manager": "Miss. Lidya Thomas",
       "phones": [
         "+251 915 55 90 65",
@@ -381,13 +387,14 @@
       "category": "addisababa",
       "name": "CMC Branch",
       "location": "Bole Sub City, Woreda 08, Setit Building",
-      "manager": "Mr. Tesfalidet Negash",
+      "manager": "Mrs. Mahlet Lemma",
       "phones": [
-        "+251 913 65 2726",
+        "+251 911 46 39 13",
         "+251 11 667 63 22",
         "+251 11 667 61 26"
       ],
       "emails": [
+        "mahlet_l@awashinsurance.com",
         "tesfalidet_n@awashinsurance.com"
       ]
     },
@@ -471,13 +478,14 @@
       "category": "addisababa",
       "name": "Bethel Branch",
       "location": "Addis Abeba, Bethel Area",
-      "manager": "Mrs. Mahlet Lemma",
+      "manager": "Mr. Melese Dessie",
       "phones": [
-        "+251 91 146 3913",
+        "+251 921 01 85 89",
         "+251 113 69 73 66",
         "+251 113 69 76 65"
       ],
       "emails": [
+        "melese_d@awashinsurance.com",
         "mahlet_l@awashinsurance.com"
       ]
     },
@@ -486,13 +494,14 @@
       "category": "addisababa",
       "name": "DAfrique Branch",
       "location": "Addis Ababa, Mexico, Tadesse Tefera BLG",
-      "manager": "Mrs. Alemnesh Terfesa",
+      "manager": "Mr. Hermon Tamiru",
       "phones": [
-        "+251 932855991",
+        "+251 912 36 88 53",
         "+251 11 558 80 32",
         "+251 11 558 79 80"
       ],
       "emails": [
+        "hermon_t@awashinsurance.com",
         "alemnesh_t@awashinsurance.com"
       ]
     },
@@ -635,13 +644,14 @@
       "category": "regional",
       "name": "Bishoftu Branch",
       "location": "Bishoftu Town",
-      "manager": "Mrs. Alemtsehay Gamie",
+      "manager": "Mr. Mohammed Tedecha",
       "phones": [
-        "+251 91 306 7853",
+        "+251 911 73 54 83",
         "+251 (0) 114 33 62 63",
         "+251 (0) 114 33 6262"
       ],
       "emails": [
+        "mohammed_t@awashinsurance.com",
         "alemtsehay_g@awashinsurance.com"
       ]
     },
@@ -904,7 +914,7 @@
       "id": "ayer-tena-branch",
       "category": "addisababa",
       "name": "Ayer Tena Branch",
-      "location": "Addis Abeba, Zewuditu Bulding, Next to Sami Cafe & Restaurant",
+      "location": "Addis Abeba, Zewuditu Building, Next to Sami Cafe & Restaurant",
       "manager": "Mrs. Anchale Belina",
       "phones": [
         "+251 911 78 62 92",
@@ -919,7 +929,7 @@
       "id": "sallo-gora-branch",
       "category": "addisababa",
       "name": "Sallo Gora Branch",
-      "location": "Addis Abeba, Salo Gora Akebabi",
+      "location": "Addis Abeba, Sallo Gora Akebabi",
       "manager": "Mr. Abebe Kassahun",
       "phones": [
         "+251 913 69 56 15",
@@ -972,6 +982,7 @@
         "+251 11 380 34 42"
       ],
       "emails": [
+        "gemechis_d@awashinsurance.com",
         "gemechis_d@awashinshurance.com"
       ]
     },
@@ -995,13 +1006,14 @@
       "category": "addisababa",
       "name": "Arat Kilo Branch",
       "location": "Addis Ababa",
-      "manager": "Mr. Fikremariam Yoseph",
+      "manager": "Mrs. Alem Tirfesa",
       "phones": [
-        "+251 91 218 5569",
+        "+251 932 85 59 91",
         "+251 11 126 46 32",
         "+251 11 126 48 02"
       ],
       "emails": [
+        "aic@awashinsurance.com",
         "fikremariam_y@awashinsurance.com"
       ]
     },
@@ -1010,11 +1022,12 @@
       "category": "contact",
       "name": "Bole Bulbula Contact Office",
       "location": "Addis Ababa",
-      "manager": "Mr. Dawi Seifu",
+      "manager": "Mrs. Martha Jimma",
       "phones": [
-        "+251 912048159"
+        "+251 911 97 63 98"
       ],
       "emails": [
+        "martha_j@awashinsurance.com",
         "dawi_s@awashinsurance.com"
       ]
     },
@@ -1065,7 +1078,7 @@
       "category": "contact",
       "name": "Bokkuu Contact Office",
       "location": "Adama",
-      "manager": "Mr. Girma Abebe",
+      "manager": "Girma Abebe",
       "phones": [
         "+251 910 26 55 38"
       ],
@@ -1078,11 +1091,12 @@
       "category": "contact",
       "name": "Lemi Kura Contact Office",
       "location": "Addis Ababa City, Lemi Kura Sub City",
-      "manager": "Mr. Tadesa Kebeba",
+      "manager": "Mr. Mamush Tulu",
       "phones": [
-        "+2519 29215503"
+        "+251 911 97 63 98"
       ],
       "emails": [
+        "mamush_t@awashinsurance.com",
         "tadesa_k@awashinsurance.com"
       ]
     },
@@ -1096,6 +1110,7 @@
         "+251 91 954 4222"
       ],
       "emails": [
+        "aic@awashinsurance.com",
         "gamachu_d@awashinsurance.com"
       ]
     },

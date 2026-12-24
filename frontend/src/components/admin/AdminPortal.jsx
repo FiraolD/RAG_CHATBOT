@@ -212,7 +212,7 @@ const AdminPortal = ({ onExitToChat }) => {
             </div>
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-                smart Insurance
+                Awash Insurance
               </p>
               <p className="truncate font-mono text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Admin Console

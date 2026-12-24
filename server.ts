@@ -98,12 +98,12 @@ function resolveEffectiveLanguage(raw: unknown, text: string): SupportedLanguage
 
 function getFallbackAnswer(language: SupportedLanguage): string {
   if (language === 'am') {
-    return '⚠️ ጊዜያዊ የቴክኒክ እክል አጋጥሟል። አፋጣኝ እርዳታ ለማግኘት እባክዎ የደንበኞች አገልግሎት ቡድናችንን በ +251-11-6185000 ያግኙ።';
+    return '⚠️ ጊዜያዊ የቴክኒክ እክል አጋጥሟል። አፋጣኝ እርዳታ ለማግኘት እባክዎ የደንበኞች አገልግሎት ቡድናችንን በ +251 115 570 001 ያግኙ።';
   }
   if (language === 'om') {
-    return '⚠️ Rakkoon teeknikaa yeroof mudateera. Gargaarsa ariifataa argachuuf maaloo garee tajaajila maamiltootaa keenya +251-11-6185000 irratti qunnamaa.';
+    return '⚠️ Rakkoon teeknikaa yeroof mudateera. Gargaarsa ariifataa argachuuf maaloo garee tajaajila maamiltootaa keenya +251 115 570 001 irratti qunnamaa.';
   }
-  return "⚠️ I'm experiencing technical difficulties. Please contact our support team at +251-11-6185000 for immediate assistance.";
+  return "⚠️ I'm experiencing technical difficulties. Please contact our support team at +251 115 570 001 for immediate assistance.";
 }
 
 const MISSING_KEY_DETAIL =
@@ -978,7 +978,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`smart Insurance server listening on http://0.0.0.0:${PORT}`);
+    console.log(`Awash Insurance server listening on http://0.0.0.0:${PORT}`);
   });
 }
 
