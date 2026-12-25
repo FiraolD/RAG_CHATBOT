@@ -212,42 +212,270 @@ function sanitizeBranchRecord(raw: unknown, fallbackId?: string): BranchRecord |
   return record;
 }
 
+const BRANCH_GENERIC_STOPWORDS = new Set<string>([
+  'branch',
+  'branches',
+  'main',
+  'office',
+  'offices',
+  'contact',
+  'building',
+  'bldg',
+  'floor',
+  'road',
+  'street',
+  'avenue',
+  'square',
+  'subcity',
+  'city',
+  'town',
+  'area',
+  'zone',
+  'woreda',
+  'kebele',
+  'near',
+  'around',
+  'opposite',
+  'front',
+  'infront',
+  'behind',
+  'next',
+  'beside',
+  'side',
+  'edge',
+  'upper',
+  'lower',
+  'ground',
+  'first',
+  'second',
+  'third',
+  'fourth',
+  'premium',
+  'grand',
+  'life',
+  'health',
+  'takaful',
+  'salaam',
+  'addis',
+  'ababa',
+  'abeba',
+  'ethiopia',
+  'awash',
+  'insurance',
+  'smart',
+  'company',
+  'tower',
+  'towers',
+  'mall',
+  'plaza',
+  'center',
+  'centre',
+  'complex',
+  'real',
+  'estate',
+  'hotel',
+  'cafe',
+  'restaurant',
+  'bank',
+  'church',
+  'hospital',
+  'school',
+  'market',
+  'taxi',
+  'terminal',
+  'station',
+  'cinema',
+  'house',
+  'shop',
+  'hall',
+  'gate',
+  'site',
+  'park',
+  'selam',
+  'united',
+  'commercial',
+  'head',
+  'headquarters',
+  'new',
+  'old',
+  'east',
+  'west',
+  'north',
+  'south',
+]);
+
+const QUERY_STOPWORDS = new Set<string>([
+  ...BRANCH_GENERIC_STOPWORDS,
+  'location',
+  'locations',
+  'address',
+  'manager',
+  'managers',
+  'director',
+  'phone',
+  'tel',
+  'telephone',
+  'email',
+  'where',
+  'when',
+  'what',
+  'which',
+  'who',
+  'whom',
+  'whose',
+  'why',
+  'how',
+  'are',
+  'was',
+  'were',
+  'been',
+  'being',
+  'the',
+  'and',
+  'for',
+  'but',
+  'not',
+  'you',
+  'your',
+  'yours',
+  'our',
+  'ours',
+  'their',
+  'his',
+  'her',
+  'its',
+  'this',
+  'that',
+  'these',
+  'those',
+  'with',
+  'from',
+  'into',
+  'onto',
+  'about',
+  'over',
+  'under',
+  'between',
+  'after',
+  'before',
+  'can',
+  'could',
+  'would',
+  'should',
+  'does',
+  'did',
+  'done',
+  'will',
+  'shall',
+  'have',
+  'has',
+  'had',
+  'may',
+  'might',
+  'must',
+  'also',
+  'any',
+  'all',
+  'some',
+  'file',
+  'claim',
+  'claims',
+  'policy',
+  'policies',
+  'cover',
+  'coverage',
+  'covered',
+  'help',
+  'tell',
+  'give',
+  'show',
+  'find',
+  'list',
+  'need',
+  'want',
+  'please',
+  'thank',
+  'thanks',
+  'get',
+  'pay',
+  'buy',
+  'renew',
+  'renewal',
+  'cancel',
+  'submit',
+  'report',
+  'make',
+  'take',
+  'much',
+  'many',
+  'cost',
+  'price',
+  'quote',
+  'motor',
+  'car',
+  'vehicle',
+  'auto',
+  'accident',
+  'travel',
+  'medical',
+  'property',
+  'fire',
+  'theft',
+  'bond',
+  'bonds',
+  'plan',
+  'plans',
+  'term',
+  'whole',
+  'endowment',
+  'service',
+  'services',
+  'customer',
+  'support',
+  'time',
+  'day',
+  'days',
+  'hour',
+  'hours',
+  'working',
+  'open',
+  'close',
+  'status',
+  'check',
+  'number',
+  'numbers',
+  'detail',
+  'details',
+  'info',
+  'information',
+  'document',
+  'documents',
+  'required',
+]);
+
+const SHORT_DISTINCTIVE_BRANCH_TOKENS = new Set<string>(['cmc']);
+
+function extractWords(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
 function rebuildKnownTokens(branches: BranchRecord[]): void {
   const tokens = new Set<string>();
   for (const b of branches) {
-    const words = `${b.name} ${b.location}`
-      .toLowerCase()
-      .replace(/[^a-z0-9\s]/g, ' ')
-      .split(/\s+/)
-      .filter(
-        (w) =>
-          w.length >= 4 &&
-          ![
-            'branch',
-            'main',
-            'office',
-            'contact',
-            'building',
-            'bldg',
-            'floor',
-            'road',
-            'subcity',
-            'city',
-            'woreda',
-            'kebele',
-            'near',
-            'around',
-            'opposite',
-            'front',
-            'premium',
-            'life',
-            'health',
-            'takaful',
-            'addis',
-            'ababa',
-          ].includes(w)
-      );
-    words.forEach((w) => tokens.add(w));
+    const words = extractWords(`${b.name} ${b.location}`);
+    for (const w of words) {
+      if (SHORT_DISTINCTIVE_BRANCH_TOKENS.has(w)) {
+        tokens.add(w);
+        continue;
+      }
+      if (w.length >= 4 && !BRANCH_GENERIC_STOPWORDS.has(w)) {
+        tokens.add(w);
+      }
+    }
   }
   knownBranchNameTokens = tokens;
 }
@@ -512,8 +740,8 @@ function normalizeQueryForBranches(query: string): string {
 
 export function isBranchQuery(query: string): boolean {
   if (GENERAL_BRANCH_KEYWORDS.test(query)) return true;
-  const expanded = normalizeQueryForBranches(query).toLowerCase();
-  const words = expanded.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/);
+  const expanded = normalizeQueryForBranches(query);
+  const words = extractWords(expanded);
   return words.some((w) => knownBranchNameTokens.has(w));
 }
 
@@ -534,51 +762,52 @@ export function searchBranches(
     return pool.slice(0, limit);
   }
 
-  const normalized = normalizeQueryForBranches(trimmed).toLowerCase();
-  const terms = normalized
-    .replace(/[^a-z0-9\s]/g, ' ')
+  const emailTerms = trimmed
+    .toLowerCase()
     .split(/\s+/)
-    .filter(
-      (w) =>
-        w.length >= 2 &&
-        ![
-          'branch',
-          'branches',
-          'office',
-          'manager',
-          'location',
-          'contact',
-          'where',
-          'are',
-          'the',
-          'and',
-          'for',
-          'near',
-          'awash',
-          'insurance',
-          'smart',
-        ].includes(w)
-    );
+    .filter((t) => t.includes('@') && t.length >= 5)
+    .map((t) => t.replace(/^[,;()]+|[,;()?!.]+$/g, ''));
 
-  if (!terms.length) {
-    return pool.slice(0, limit);
+  const rawDigits = trimmed.replace(/\D/g, '');
+  const hasPhoneQuery = rawDigits.length >= 6 && /^[\d\s+\-()]+$/.test(trimmed);
+
+  const normalized = normalizeQueryForBranches(trimmed);
+  const uniqueTerms = Array.from(
+    new Set(
+      extractWords(normalized).filter(
+        (w) =>
+          (w.length >= 3 || SHORT_DISTINCTIVE_BRANCH_TOKENS.has(w)) &&
+          !/^\d{1,3}$/.test(w) &&
+          !QUERY_STOPWORDS.has(w)
+      )
+    )
+  );
+
+  if (!uniqueTerms.length && !emailTerms.length && !hasPhoneQuery) {
+    return [];
   }
 
   const scored = pool
     .map((branch) => {
-      const nameLower = branch.name.toLowerCase();
-      const locLower = branch.location.toLowerCase();
-      const mgrLower = branch.manager.toLowerCase();
-      const catLower = branch.category.toLowerCase();
-      const contactLower = [...branch.phones, ...branch.emails].join(' ').toLowerCase();
+      const nameWords = new Set(extractWords(branch.name));
+      const locWords = new Set(extractWords(branch.location));
+      const mgrWords = new Set(extractWords(branch.manager));
+      const catWords = new Set(extractWords(branch.category));
+      const emailsLower = branch.emails.map((e) => e.toLowerCase());
+      const phoneDigitsList = branch.phones.map((p) => p.replace(/\D/g, ''));
 
       let score = 0;
-      for (const term of terms) {
-        if (nameLower.includes(term)) score += 6;
-        if (locLower.includes(term)) score += 4;
-        if (mgrLower.includes(term)) score += 5;
-        if (catLower.includes(term)) score += 3;
-        if (contactLower.includes(term)) score += 4;
+      for (const term of uniqueTerms) {
+        if (nameWords.has(term)) score += 6;
+        if (locWords.has(term)) score += 4;
+        if (mgrWords.has(term)) score += 5;
+        if (catWords.has(term)) score += 3;
+      }
+      for (const emailTerm of emailTerms) {
+        if (emailsLower.some((e) => e === emailTerm)) score += 8;
+      }
+      if (hasPhoneQuery && phoneDigitsList.some((p) => p.includes(rawDigits))) {
+        score += 8;
       }
       return { branch, score };
     })
